@@ -6,6 +6,7 @@ use App\Models\DemoState;
 use App\Models\Operation;
 use App\Models\Order;
 use App\Models\User;
+use App\Offer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,17 @@ class ChangeOrderStatusJob implements ShouldQueue
             if ($op->status !== 'processing') {
                 return;
             }
-            Gate::forUser(User::findOrFail($op->user_id))->authorize('changeStatus', Order::findOrFail($op->order_id));
+            $order = Order::findOrFail($op->order_id);
+            Gate::forUser(User::findOrFail($op->user_id))->authorize('changeStatus', $order);
             $state = DemoState::where($op->only('order_id', 'owner'))->lockForUpdate()->firstOrFail();
             // An older retry must never overwrite a newer choice from another tab.
             if ($state->revision !== $op->payload['revision']) {
                 $op->update(['status' => 'conflict']);
+
+                return;
+            }
+            if (Offer::requiresCompleteOffer($op->payload['stage']) && ! $order->hasCompleteOffer($op->owner)) {
+                $op->update(['status' => 'blocked']);
 
                 return;
             }

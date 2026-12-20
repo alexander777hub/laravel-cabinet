@@ -27,7 +27,7 @@
 <div class="demo" @click.outside="menu=false">
 <button class="secondary" :disabled="busy" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Сменить статус<i data-lucide="chevron-down"></i></button>
 <div class="options" x-show="menu" x-cloak>
-<small>Этап обработки</small>
+<small>Этап обработки<br>Для итогового счёта подберите все товары.</small>
 @foreach($stages as $key=>$label)
 <a href="?scenario={{ $key }}" @click.prevent="switchTo('{{ $key }}')" :class="{active:scenario==='{{ $key }}'}">{{ $label }}<i x-show="scenario==='{{ $key }}'" data-lucide="check"></i></a>
 @endforeach
@@ -70,7 +70,7 @@
 <div class="toolbar"><h2>Товары <span>{{ count($items) }}</span></h2>
 <label class="search"><i data-lucide="search"></i><input type="search" placeholder="Поиск по товарам" aria-label="Поиск по товарам" x-model="q"></label></div>
 <nav aria-label="Фильтр товаров">
-@foreach(['all'=>['Все',count($items)],'matched'=>['Подобраны',$matched],($step<2?'pending':'unavailable')=>[$step<2?'Ждут подбора':'Недоступны',count($items)-$matched]] as $key=>[$label,$count])
+@foreach(['all'=>['Все',count($items)],'matched'=>['Подобраны',$matched],'pending'=>['Ждут подбора',count($items)-$matched]] as $key=>[$label,$count])
 <button @click="filter='{{ $key }}'" :aria-pressed="filter==='{{ $key }}'">@if($loop->last)<em></em>@endif{{ $label }} <span>{{ $count }}</span></button>
 @endforeach
 </nav>
@@ -82,7 +82,7 @@
 <td><a class="product" href="/products/{{ $item['id'] }}?scenario={{ $scenario }}" @click="remember()">
 <div class="thumb">@if($ok && $item['id']<10)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
 <div><b>{{ $item['clientName'] }}</b>
-@if($ok)<small>Товар поставщика: {{ $item['supplierName'] }}</small>@else<span class="badge">Ожидает подбора</span>@endif</div>
+@if($ok)<small>Товар поставщика: {{ $item['supplierName'] }}</small>@else<span class="badge">{{ App\Offer::ITEM_STATUS_LABELS[$item['status']] }}</span>@endif</div>
 </a></td>
 <td data-label="Количество">{{ $item['quantity'] }} {{ $item['unit'] }}</td>
 <td data-label="Цена за ед.">{{ $ok?App\Offer::rub($item['unitPriceKopecks']):'—' }}</td>

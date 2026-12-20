@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateItemRequest;
 use App\Jobs\UpdateOrderItemJob;
 use App\Models\DemoState;
-use App\Models\ItemOverride;
 use App\Models\Operation;
 use App\Offer;
 use Dompdf\Dompdf;
@@ -26,12 +25,9 @@ class OfferController
         if (! is_string($scenario) || ! isset(Offer::STAGES[$scenario])) {
             $scenario = DemoState::current($order, $owner);
         }
-        $load = fn () => $order->items()->get();
-        $items = config('cabinet.cache') ? Cache::remember("items:$order->id", 300, $load) : $load();
-        $changes = ItemOverride::whereOwner($owner)->whereIn('order_item_id', $items->modelKeys())->get()->keyBy('order_item_id');
         $data = $order->details;
         $data['number'] = $order->number;
-        $data['items'] = $items->map(fn ($item) => $item->positionData($changes->get($item->id)))->all();
+        $data['items'] = $order->offerItems($owner, cached: true);
 
         $offer = Offer::make($data, $scenario);
         $scenario = array_keys(Offer::STAGES)[$offer['step']];

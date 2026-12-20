@@ -6,13 +6,30 @@ class Offer
 {
     public const STAGES = ['received' => 'Получена', 'processing' => 'Подбор товаров', 'ready' => 'Итоговый счёт', 'packing' => 'Сборка', 'shipped' => 'Отгружена'];
 
+    public const ITEM_STATUS_LABELS = [
+        'pending' => 'Ожидает подбора',
+        'matched' => 'Подобрано',
+    ];
+
+    public const INCOMPLETE_MESSAGE = 'Подберите все товары, чтобы сформировать итоговый счёт или перейти к следующему этапу.';
+
+    public static function requiresCompleteOffer(string $stage): bool
+    {
+        return in_array($stage, ['ready', 'packing', 'shipped'], true);
+    }
+
+    public static function isComplete(array $items): bool
+    {
+        return $items !== [] && count(array_filter($items, fn ($item) => $item['status'] === 'matched')) === count($items);
+    }
+
     public static function make(array $data, string $scenario): array
     {
         $step = array_search($scenario, array_keys(self::STAGES), true);
         if ($step === false) {
             $step = 1;
         }
-        if ($step > 1 && ! array_filter(array_column($data['items'], 'unitPriceKopecks'))) {
+        if (self::requiresCompleteOffer($scenario) && ! self::isComplete($data['items'])) {
             $step = 1;
         }
         $total = $matched = 0;
@@ -23,9 +40,6 @@ class Offer
             }
             if ($row['unitPriceKopecks'] === null) {
                 $row['lineTotalKopecks'] = null;
-                if ($step >= 2) {
-                    $row['status'] = 'unavailable';
-                }
 
                 continue;
             }
@@ -54,7 +68,7 @@ class Offer
             'message' => match ($step) {
                 0 => "Проверяем список из $count позиций. Действий от вас пока не требуется.",
                 1 => ($missing ? 'Уточняем наличие у поставщика.' : 'Все товары подобраны. Готовим итоговый счёт.').' Вам пока ничего делать не нужно.',
-                2 => ($missing ? 'Товары без предложения не включены в счёт. ' : '').'Проверьте состав и сумму. Следующий шаг — оплата.',
+                2 => 'Все товары подобраны. Проверьте состав и сумму. Следующий шаг — оплата.',
                 3 => 'Оплата получена. Готовим товары к отправке. Дождитесь отгрузки.',
                 4 => 'Заказ передан перевозчику. При получении сверьте товары со счётом.',
             },

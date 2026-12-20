@@ -186,6 +186,9 @@ Alpine.data("itemEditor", () => ({
                 op.status === "conflict"
                     ? "Позицию изменили в другой вкладке. Обновите страницу."
                     : "Ошибка сохранения. Повторите попытку.";
+            if (op.status === "blocked") {
+                this.message = "Сначала верните заявку на этап «Подбор товаров».";
+            }
             this.busy = op.status === "conflict";
         } catch (e) {
             if ([403, 404].includes(e.status)) {
@@ -313,6 +316,9 @@ Alpine.data("cabinet", () => ({
         try {
             const op = await waitForOperation(id);
             sessionStorage.removeItem("cabinet:status");
+            if (op.status === "blocked") {
+                throw Error("Подберите все товары, чтобы перейти к этому этапу.");
+            }
             if (op.status === "failed")
                 throw Error("Не удалось изменить статус");
             const res = await fetch("/", { cache: "no-store" });

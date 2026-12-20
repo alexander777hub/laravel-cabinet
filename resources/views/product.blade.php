@@ -77,12 +77,12 @@
 <article class="panel">
 <div class="product-intro">
 <div class="thumb">@if($ok && $item['id']<10)<img src="/parts/{{ $item['id'] }}.svg" alt="">@else<i data-lucide="package-search"></i>@endif</div>
-<div><span class="badge {{ $ok?'green':'' }}">{{ $ok?'Подобрано':($step<2?'Ожидает подбора':'Нет у поставщика') }}</span>
+<div><span class="badge {{ $ok?'green':'' }}">{{ App\Offer::ITEM_STATUS_LABELS[$item['status']] }}</span>
 <h1>{{ $item['clientName'] }}</h1></div>
 </div>
 <dl>
 <dt>Количество</dt><dd>{{ $item['quantity'] }} {{ $item['unit'] }}</dd>
-<dt>Товар поставщика</dt><dd>{{ $item['supplierName'] ?? ($step<2?'Подбираем товар':'Не предложен') }}</dd>
+<dt>Товар поставщика</dt><dd>{{ $item['supplierName'] ?? 'Подбираем товар' }}</dd>
 <dt>Артикул</dt><dd>{{ $item['supplierSku'] ?? '—' }}</dd>
 <dt>Срок отгрузки</dt><dd>{{ $item['shippingEta'] ?? 'Не определён' }}</dd>
 </dl>
@@ -93,7 +93,7 @@
 <strong>{{ App\Offer::rub($item['lineTotalKopecks']) }}</strong>
 <p>{{ $item['quantity'] }} {{ $item['unit'] }} × {{ App\Offer::rub($item['unitPriceKopecks']) }} за единицу</p>
 @else
-<p>{{ $step<2?'Цена появится после подбора товара.':'Поставщик не подтвердил наличие.' }} Позиция не включена в сумму заявки.</p>
+<p>Цена появится после подбора товара. Позиция не включена в сумму заявки.</p>
 @endif
 </article>
 </section>

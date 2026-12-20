@@ -1,6 +1,7 @@
 """Read-only buyer, employee workflow, role switching and isolated reset."""
 from playwright.sync_api import sync_playwright, expect
 import sys
+from sample_offer import match_last_item
 
 base = (sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8089').rstrip('/')
 with sync_playwright() as pw:
@@ -10,6 +11,11 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.set_default_timeout(10000)
     expect.set_options(timeout=12000)
+    page.goto(base + '/?scenario=ready')
+    expect(page.locator('#offer')).to_have_attribute('data-scenario', 'processing')
+    expect(page.locator('a.product').last.locator('.badge')).to_have_text('Ожидает подбора')
+    page.goto(base + '/products/10?scenario=ready')
+    expect(page.locator('.product-intro .badge')).to_have_text('Ожидает подбора')
     page.goto(base)
     mode=page.locator('select[name=mode]')
     expect(mode).to_have_value('buyer')
@@ -30,6 +36,11 @@ with sync_playwright() as pw:
     page.locator('.return').click()
     expect(page.locator('.summary strong')).to_have_text('133 482 ₽')
     mode.select_option('employee')
+    page.locator('.demo > button').click()
+    page.locator('a[href="?scenario=packing"]').click()
+    expect(page.locator(".toast")).to_contain_text("Подберите все товары")
+    expect(page.locator("#offer")).to_have_attribute("data-scenario", "processing")
+    match_last_item(page, base)
     page.locator('.demo > button').click()
     page.locator('a[href="?scenario=packing"]').click()
     expect(page.locator('#offer')).to_have_attribute('data-scenario','packing')

@@ -74,6 +74,7 @@ class OrderItemsTest extends TestCase
     {
         Queue::fake();
         $this->get('/')->assertSee('Подбираем товары');
+        $this->seedMatchedTee();
         $first = (string) Str::uuid();
         $second = (string) Str::uuid();
         foreach ([$first => 'ready', $second => 'packing'] as $key => $stage) {
@@ -86,5 +87,42 @@ class OrderItemsTest extends TestCase
         $this->get('/')->assertSee('Собираем заказ');
         $this->getJson('/operations/'.$first)->assertJsonPath('status', 'conflict');
         $this->withSession(['owner' => (string) Str::uuid()])->get('/')->assertSee('Подбираем товары');
+    }
+
+    public function test_final_stage_rejects_pending_lines_at_submission_and_execution(): void
+    {
+        Queue::fake();
+        foreach (['ready', 'packing', 'shipped'] as $stage) {
+            $this->patchJson('/orders/853933/status', ['stage' => $stage, 'key' => (string) Str::uuid()])
+                ->assertUnprocessable()->assertJsonValidationErrors('stage');
+            $this->get('/?scenario='.$stage)->assertSee('Подбираем товары')->assertSee('Ожидает подбора')->assertDontSee('Ждёт оплаты');
+        }
+        $this->get('/products/10?scenario=ready')
+            ->assertSee('Ожидает подбора')
+            ->assertDontSee('Нет у поставщика')
+            ->assertDontSee('Поставщик не подтвердил наличие');
+        Queue::assertNotPushed(ChangeOrderStatusJob::class);
+
+        $this->seedMatchedTee();
+        $key = (string) Str::uuid();
+        $this->patchJson('/orders/853933/status', ['stage' => 'ready', 'key' => $key])->assertAccepted();
+        OrderItem::wherePosition(10)->firstOrFail()->update(['status' => 'pending', 'supplier_name' => null, 'price_kopecks' => null]);
+        (new ChangeOrderStatusJob($key))->handle();
+        $this->getJson('/operations/'.$key)->assertJsonPath('status', 'blocked');
+        $this->get('/')->assertSee('Подбираем товары');
+
+        $this->seedMatchedTee();
+        $key = (string) Str::uuid();
+        $this->patchJson('/orders/853933/status', ['stage' => 'ready', 'key' => $key])->assertAccepted();
+        (new ChangeOrderStatusJob($key))->handle();
+        $itemOperation = (string) Str::uuid();
+        $this->patchJson('/products/10', [
+            'key' => $itemOperation, 'version' => 0, 'status' => 'pending',
+            'clientName' => 'Тройник', 'quantity' => 4, 'unit' => 'шт.',
+        ])->assertAccepted();
+        (new UpdateOrderItemJob($itemOperation))->handle();
+        $this->getJson('/operations/'.$itemOperation)->assertJsonPath('status', 'blocked');
+        $this->get('/')->assertSee('Предложение готово');
+        $this->assertDatabaseCount('item_overrides', 0);
     }
 }

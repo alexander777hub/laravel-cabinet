@@ -1,6 +1,7 @@
 """End-to-end smoke test with a real HTTP session and queue worker."""
 import sys
 from pathlib import Path
+from sample_offer import match_last_item
 from playwright.sync_api import sync_playwright, expect
 
 url = sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8089'
@@ -28,6 +29,7 @@ with sync_playwright() as pw:
     print('PDF, details and filters OK')
     page.locator('[name=mode]').select_option('employee')
     expect(page.locator('[name=mode]')).to_have_value('employee')
+    match_last_item(page, url.rstrip("/"))
     for stage in ['received','ready','packing','shipped','processing']:
         page.locator('.demo > button').click()
         page.locator(f'a[href="?scenario={stage}"]').click()

@@ -22,7 +22,12 @@ class OfferTest extends TestCase
     {
         $data = json_decode(file_get_contents(__DIR__.'/../../order.json'), true);
         $this->assertSame(0, Offer::make($data, 'received')['matched']);
-        $this->assertSame('unavailable', Offer::make($data, 'ready')['items'][9]['status']);
+        $this->assertSame('pending', Offer::make($data, 'ready')['items'][9]['status']);
+        $this->assertSame(1, Offer::make($data, 'shipped')['step']);
+        $data['items'][9] = array_replace($data['items'][9], [
+            'status' => 'matched', 'supplierName' => 'Тройник', 'unitPriceKopecks' => 10000,
+        ]);
+        $this->assertSame(2, Offer::make($data, 'ready')['step']);
         $this->assertSame('Оплачен', Offer::make($data, 'packing')['payment']);
         $this->assertSame('Отгружено', Offer::make($data, 'shipped')['items'][0]['shippingEta']);
     }

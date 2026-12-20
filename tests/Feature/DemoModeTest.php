@@ -34,6 +34,7 @@ class DemoModeTest extends TestCase
     {
         $this->post('/demo/mode', ['mode' => 'employee', 'position' => 10])->assertRedirect('/products/10');
         $this->get('/products/10')->assertSee('Сохранить изменения');
+        $this->seedMatchedTee();
         $this->patchJson('/orders/853933/status', ['stage' => 'packing', 'key' => (string) Str::uuid()])->assertAccepted();
         $owner = session('owner');
         $this->post('/demo/mode', ['mode' => 'buyer']);

@@ -73,8 +73,8 @@ class CabinetTest extends TestCase
 
         $this->withSession(['mode' => 'employee']);
         $this->patchJson('/orders/853933/status', ['stage' => 'ready', 'key' => (string) Str::uuid()])->assertNotFound();
-        $this->patchJson('/orders/TEST-ORDER/status', ['stage' => 'ready', 'key' => (string) Str::uuid()])->assertAccepted();
-        $this->get('/')->assertSee('Предложение готово');
+        $this->patchJson('/orders/TEST-ORDER/status', ['stage' => 'received', 'key' => (string) Str::uuid()])->assertAccepted();
+        $this->get('/')->assertSee('Заявка получена');
     }
 
     public function test_validation_and_idempotent_writes(): void

@@ -6,8 +6,10 @@ use App\Http\Requests\ChangeStatusRequest;
 use App\Jobs\ChangeOrderStatusJob;
 use App\Models\DemoState;
 use App\Models\Operation;
+use App\Offer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class StatusController
 {
@@ -19,6 +21,10 @@ class StatusController
         $op = DB::transaction(function () use ($request, $scope, $order) {
             DemoState::firstOrCreate($scope, ['stage' => $order->initial_stage]);
             $state = DemoState::where($scope)->lockForUpdate()->firstOrFail();
+            $stage = $request->validated('stage');
+            if (Offer::requiresCompleteOffer($stage) && ! $order->hasCompleteOffer($scope['owner'])) {
+                throw ValidationException::withMessages(['stage' => Offer::INCOMPLETE_MESSAGE]);
+            }
             $op = Operation::firstOrCreate(['id' => $request->validated('key')], $scope + [
                 'action' => 'status', 'user_id' => $request->user()->id,
                 'payload' => ['revision' => $state->revision + 1, 'stage' => $request->validated('stage')],
