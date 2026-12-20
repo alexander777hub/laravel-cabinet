@@ -52,7 +52,7 @@
 Нужны Linux или WSL2, Git, OpenSSL, Docker с Compose v2 и свободный порт 8089. Во время первой сборки нужен доступ к реестрам пакетов.
 
 ~~~sh
-git clone https://gitlab.com/Pereselkov777/laravel-cabinet.git
+git clone https://github.com/alexander777hub/laravel-cabinet.git
 cd laravel-cabinet
 sh docker/setup.sh
 docker compose ps
@@ -136,7 +136,7 @@ PHPUnit выполняется с изолированной SQLite в памя�
 
 ~~~sh
 cd /var/www
-git clone https://gitlab.com/Pereselkov777/laravel-cabinet.git
+git clone https://github.com/alexander777hub/laravel-cabinet.git
 cd laravel-cabinet
 sh docker/setup.sh production
 curl -fsS http://127.0.0.1:8089/up
