@@ -62,15 +62,15 @@
 <button @click="filter='{{ $key }}'" :aria-pressed="filter==='{{ $key }}'">@if($loop->last)<em></em>@endif{{ $label }} <span>{{ $count }}</span></button>
 @endforeach
 </nav>
-<table><thead><tr><th>Товар поставщика / Ваша заявка</th><th>Кол-во</th><th>Цена за ед.</th><th>Сумма</th><th>Отгрузка</th></tr></thead>
+<table><thead><tr><th>Товар в заявке</th><th>Кол-во</th><th>Цена за ед.</th><th>Сумма</th><th>Отгрузка</th></tr></thead>
 <tbody>
 @foreach($items as $item)
 @php($ok=$item['status']==='matched')
 <tr data-text="{{ implode(' ',[$item['supplierName'],$item['clientName'],$item['supplierSku']]) }}" data-status="{{ $item['status'] }}" x-show="visible.includes({{ $loop->index }})">
 <td><a class="product" href="/products/{{ $item['id'] }}?scenario={{ $scenario }}" @click="remember()">
 <div class="thumb">@if($ok && $item['id']<10)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
-<div><b>{{ $item['supplierName'] ?? $item['clientName'] }}</b>
-@if($ok)<small>В заявке: {{ $item['clientName'] }}</small>@else<span class="badge">{{ $step<2?'Ожидает подбора':'Нет у поставщика' }}</span>@endif</div>
+<div><b>{{ $item['clientName'] }}</b>
+@if($ok)<small>Товар поставщика: {{ $item['supplierName'] }}</small>@else<span class="badge">{{ $step<2?'Ожидает подбора':'Нет у поставщика' }}</span>@endif</div>
 </a></td>
 <td data-label="Количество">{{ $item['quantity'] }} {{ $item['unit'] }}</td>
 <td data-label="Цена за ед.">{{ $ok?App\Offer::rub($item['unitPriceKopecks']):'—' }}</td>

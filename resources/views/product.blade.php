@@ -22,7 +22,7 @@
 <div class="product-intro">
 <div class="thumb">@if($ok && $item['id']<10)<img src="/parts/{{ $item['id'] }}.svg" alt="">@else<i data-lucide="package-search"></i>@endif</div>
 <div><small>Позиция № {{ $item['id'] }} · {{ $stages[$scenario] }}</small>
-<h1 x-text="item.supplierName || item.clientName">{{ $item['supplierName'] ?? $item['clientName'] }}</h1></div>
+<h1 x-text="item.clientName">{{ $item['clientName'] }}</h1></div>
 </div>
 <button type="button" class="price-jump" @click="openPrice()" :disabled="busy" aria-controls="supplier-fields">
     <span x-text="cents && cents <= 900000000 ? 'За единицу · ' + (cents / 100).toLocaleString('ru-RU') + ' ₽' : 'Цена не указана'"></span>

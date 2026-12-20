@@ -24,17 +24,23 @@ with sync_playwright() as pw:
     expect(page.locator('[name=status]')).to_have_value('matched')
     expect(page.locator('[name=price]')).to_be_focused()
     expect(page.locator('[name=price]')).to_be_in_viewport()
-    fields={'clientName':'Тройник DN160/110 45°','supplierName':'Тройник ПВХ 160 мм','supplierSku':'SKU-10','quantity':'5','unit':'шт.','price':'123,45','shippingEta':'3 дня'}
+    client_name=page.locator('[name=clientName]').input_value()
+    assert client_name=='Тройник DN160/110 45°'
+    fields={'supplierName':'test','supplierSku':'SKU-10','quantity':'5','unit':'шт.','price':'123,45','shippingEta':'3 дня'}
     for name,value in fields.items():
         page.locator(f'[name={name}]').fill(value)
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.locator('button[type=submit]').click()
     expect(page.locator('[role=status]')).to_have_text('Изменения сохранены')
-    expect(page.locator('h1')).to_have_text(fields['supplierName'])
+    expect(page.locator('h1')).to_have_text(client_name)
+    expect(page.locator('[name=clientName]')).to_have_value(client_name)
+    expect(page.locator('[name=supplierName]')).to_have_value(fields['supplierName'])
     page.locator('.return').click()
     expect(page.locator('.summary strong')).to_have_text('132 403,25 ₽')
     expect(page.locator('tbody tr:visible')).to_have_count(5)
     expect(page.locator('a.product').last).to_be_visible()
+    expect(page.locator('a.product').last.locator('b')).to_have_text(client_name)
+    expect(page.locator('a.product').last.locator('small')).to_have_text('Товар поставщика: test')
     with page.expect_download() as response:
         page.locator('.actions a').click()
     pdf=pymupdf.open(response.value.path(),filetype='pdf')
@@ -47,6 +53,9 @@ with sync_playwright() as pw:
     expect(other.locator('.summary strong')).to_have_text('131 786 ₽')
     other.close()
     page.locator('a.product').last.click()
+    expect(page.locator('h1')).to_have_text(client_name)
+    expect(page.locator('[name=clientName]')).to_have_value(client_name)
+    expect(page.locator('[name=supplierName]')).to_have_value('test')
     page.locator('.restore').click()
     page.locator('button[type=submit]').click()
     expect(page.locator('[role=status]')).to_have_text('Изменения сохранены')
