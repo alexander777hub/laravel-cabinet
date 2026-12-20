@@ -9,21 +9,8 @@
 @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 <body x-data="cabinet" @keydown.escape.window="menu=false">
-<header><div class="wrap bar">
-<div class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</div>
-<span class="subtitle">Кабинет покупателя</span>
-<div class="demo" @click.outside="menu=false">
-<button class="secondary" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Демо<span class="wide">-режим</span><i data-lucide="chevron-down"></i></button>
-<div class="options" x-show="menu" x-cloak>
-<small>Сценарий заявки</small>
-@foreach($stages as $key=>$label)
-<a href="?scenario={{ $key }}" @click.prevent="switchTo('{{ $key }}')" :class="{active:scenario==='{{ $key }}'}">{{ $label }}<i x-show="scenario==='{{ $key }}'" data-lucide="check"></i></a>
-@endforeach
-</div></div>
-<button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>УП</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
-</div></header>
+@include('header')
 <main class="wrap">
-<a class="backlink" href="/orders">← Все заявки</a>
 <div class="heading">
 <div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" @click="copy('{{ $number }}')"><i data-lucide="copy"></i></button></h1>
 <button class="payer" @click="$refs.payer.showModal()"><i data-lucide="building-2"></i>{{ $payer['name'] }}<span>Реквизиты</span><i data-lucide="chevron-right"></i></button></div>

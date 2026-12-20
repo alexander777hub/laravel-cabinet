@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e: print('JS',e))
     page.on('response', lambda r:print(r.status,r.url) if r.status>=400 or r.status==202 else None)
     page.goto(base)
-    page.locator('.backlink').click()
+    page.locator('.main-nav a[href="/orders"]').click()
     page.locator('.heading .primary').click()
     page.locator('form input').first.fill('Тест очереди')
     page.locator('fieldset input').first.fill('Тройник')

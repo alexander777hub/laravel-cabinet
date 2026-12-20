@@ -2,6 +2,7 @@ import orders from "./orders";
 import Alpine from "alpinejs";
 import {
     createIcons,
+    ListChecks,
     SlidersHorizontal,
     ChevronDown,
     ChevronRight,
@@ -23,6 +24,7 @@ import {
 const icons = () =>
     createIcons({
         icons: {
+            ListChecks,
             SlidersHorizontal,
             ChevronDown,
             ChevronRight,
@@ -65,6 +67,15 @@ const json = async (url, options = {}) => {
     return response.json();
 };
 
+async function copy(value) {
+    try {
+        await navigator.clipboard.writeText(value);
+        this.notify("Скопировано");
+    } catch {
+        this.notify("Копирование недоступно");
+    }
+}
+
 Alpine.data("cabinet", () => ({
     scenario: document.querySelector("#offer").dataset.scenario,
     busy: false,
@@ -86,14 +97,7 @@ Alpine.data("cabinet", () => ({
         this.toast = text;
         if (!sticky) this.timer = setTimeout(() => (this.toast = ""), 4000);
     },
-    async copy(value) {
-        try {
-            await navigator.clipboard.writeText(value);
-            this.notify("Скопировано");
-        } catch {
-            this.notify("Копирование недоступно");
-        }
-    },
+    copy,
     async switchTo(key) {
         this.menu = false;
         if (this.busy) return;
@@ -211,6 +215,6 @@ Alpine.data("cabinet", () => ({
         this.saving = false;
     },
 }));
-Alpine.data("orders", () => orders(json));
+Alpine.data("orders", () => orders(json, copy));
 icons();
 Alpine.start();

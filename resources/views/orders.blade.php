@@ -10,13 +10,8 @@
 </head>
 <body x-data="orders" class="orders-page">
 <script type="application/json" id="initial">@json([$orders,$number])</script>
-<header><div class="wrap bar">
-<a href="/" class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</a>
-<span class="subtitle">Кабинет покупателя</span>
-<span class="account"><span>УП</span><b>{{ $payer['name'] }}</b></span>
-</div></header>
+@include('header')
 <main class="wrap">
-<a class="backlink" :href="selected?'/orders':'/'" x-text="selected?'← Все заявки':'← Учебная заявка'"></a>
 <template x-if="!selected"><section>
 <div class="heading"><h1>Мои заявки</h1>
 <button class="primary" @click="edit()" :disabled="saving">+ Создать заявку</button></div>
@@ -38,6 +33,7 @@
 </div></section></template>
 <template x-if="selected">
 <section>
+<a class="backlink" href="/orders">← Все заявки</a>
 <div class="heading"><div><h1 x-text="selected.details.title"></h1><p x-text="'Заявка № '+selected.number+' · {{ $payer['name'] }}'"></p></div>
 <div class="row-actions"><button class="secondary" @click="edit(selected)" :disabled="saving">Изменить</button>
 <button class="danger" @click="remove(selected)" :disabled="saving">Удалить</button></div>

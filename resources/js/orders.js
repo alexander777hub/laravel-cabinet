@@ -1,6 +1,7 @@
 const storage = "cabinet:orderJob";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-export default (json) => ({
+export default (json, copy) => ({
+    copy,
     rows: [],
     number: null,
     draft: { items: [] },

@@ -99,6 +99,7 @@ python3 -m venv /tmp/cabtest
 /tmp/cabtest/bin/playwright install --with-deps chromium
 /tmp/cabtest/bin/python tests/browser.py
 /tmp/cabtest/bin/python tests/orders.py
+/tmp/cabtest/bin/python tests/navigation.py
 sh tests/bench.sh
 ~~~
 
