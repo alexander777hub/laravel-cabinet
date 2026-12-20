@@ -130,26 +130,21 @@ PHPUnit выполняется с изолированной SQLite в памя�
 
 В последнем прогоне разница по пропускной способности около 1,3%. Одного прогона недостаточно для вывода об ускорении. На VPS EXPLAIN ANALYZE для выборки 10 исходных позиций по order_id с сортировкой по position показал Index Scan по order_items_order_id_position_unique. Выполнение заняло 0,030 мс. Это измерение одного SQL-запроса на учебной базе.
 
-## Публикация на VPS
+## Публикация
 
-Проверено с Docker Compose, системным Nginx и DNS через Cloudflare. На чистом сервере установите Git, OpenSSL, Nginx и Docker с плагином Compose. Направьте домен на VPS. Подготовьте сертификат и ключ для домена, укажите их пути и имя хоста в docker/cabinet.conf. При смене адреса также замените APP_URL в docker/setup.sh. Для origin-сертификата Cloudflare нужен проксируемый DNS и режим Full (strict).
+На хосте с Git, OpenSSL и Docker Compose скачайте проект и запустите сборку. Подставьте адрес своего приложения в APP_URL.
 
 ~~~sh
-cd /var/www
 git clone https://github.com/alexander777hub/laravel-cabinet.git
 cd laravel-cabinet
-sh docker/setup.sh production
+APP_URL=https://cabinet.example.com sh docker/setup.sh production
 curl -fsS http://127.0.0.1:8089/up
-install -m 644 docker/cabinet.conf /etc/nginx/sites-available/cabinet.pereselkov.com.conf
-ln -s /etc/nginx/sites-available/cabinet.pereselkov.com.conf /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-curl -fsS https://cabinet.pereselkov.com/up
 ~~~
 
-Системный Nginx завершает TLS и передаёт запрос в контейнер на 127.0.0.1:8089. PostgreSQL и Redis доступны только в сети проекта. Воркеры запускаются отдельно от PHP-FPM. При готовых образе cabinet-php:local и каталоге public/build можно выполнить PREBUILT=1 sh docker/setup.sh production. Для обновления из Git выполните git pull --ff-only и повторите sh docker/setup.sh production. Скрипт сохраняет существующий .env, поэтому для публикации используйте отдельную папку без локальных настроек. Не добавляйте .env и приватный ключ в Git.
+Настройте HTTPS на обратном прокси и передавайте запросы на 127.0.0.1:8089. Файл docker/cabinet.conf содержит пример конфигурации. Подставьте в него свой домен и пути к TLS-файлам. Проверьте /up по публичному HTTPS-адресу.
+
+Для обновления выполните git pull --ff-only и повторите sh docker/setup.sh production. Скрипт сохраняет существующий .env.
 
 ## Границы прототипа
 
 Одна учебная заявка, демонстрационный пользователь, учебные PDF, без реальной оплаты и подключения к ERP. Заметки, этапы и изменения позиций привязаны к сессии, после её окончания они недоступны, автоматическая очистка БД не настроена. Реальный кабинет потребует входа с проверкой принадлежности клиента к организации, хранения версий предложений и счетов, контроля сроков хранения данных и мониторинга очередей. Внешние изменения через прямой SQL потребуют отдельной инвалидации кеша.
-
-При разработке использован OpenAI Codex для проектирования интерфейса, написания кода, тестов, подготовки Docker и проверки публикации.

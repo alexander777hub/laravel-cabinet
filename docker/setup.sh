@@ -2,10 +2,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 if [ ! -e .env ]; then
+  if [ "${1:-}" = production ]; then
+    : "${APP_URL:?Set APP_URL to the public HTTPS address}"
+  fi
   sed "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/;s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.example > .env
   if [ "${1:-}" = production ]; then
-    sed -i 's/APP_ENV=local/APP_ENV=production/;s|http://localhost:8089|https://cabinet.pereselkov.com|' .env
-    echo SESSION_SECURE_COOKIE=true >> .env
+    sed -i '/^APP_URL=/d; s/^APP_ENV=local$/APP_ENV=production/' .env
+    printf 'APP_URL=%s\nSESSION_SECURE_COOKIE=true\n' "$APP_URL" >> .env
   fi
 fi
 if [ "${PREBUILT:-0}" != 1 ]; then
