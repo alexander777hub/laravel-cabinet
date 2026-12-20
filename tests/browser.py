@@ -1,0 +1,62 @@
+"""End-to-end smoke test with a real HTTP session and queue worker."""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+url = sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8089'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    page = browser.new_page()
+    page.set_default_timeout(9000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('response',lambda r: print(r.status,r.url) if r.status>=400 else None)
+    page.goto(url)
+    expect(page.locator('tbody tr:visible')).to_have_count(10)
+    page.locator('nav button').last.click()
+    expect(page.locator('tbody tr:visible')).to_have_count(1)
+    page.locator('nav button').first.click()
+    page.locator('input').fill('Sinikon')
+    expect(page.locator('tbody tr:visible')).to_have_count(1)
+    page.locator('input').fill('')
+    page.locator('.payer').click()
+    expect(page.locator('dialog[open]')).to_contain_text('buyer@example.com')
+    page.keyboard.press('Escape')
+    with page.expect_download() as response:
+        page.locator('.actions a').click()
+    assert response.value.path().read_bytes()==Path('invoice-demo.pdf').read_bytes()
+    print('PDF, details and filters OK')
+    for stage in ['received','ready','packing','shipped','processing']:
+        page.locator('.demo button').click()
+        page.locator(f'a[href="?scenario={stage}"]').click()
+        expect(page.locator('#offer')).to_have_attribute('data-scenario',stage)
+        page.locator('.history').click()
+        expect(page.locator('dialog[open]')).to_be_visible()
+        page.keyboard.press('Escape')
+    print('Scenarios OK')
+    page.locator('.notes').click()
+    page.locator('textarea').fill('Проверка')
+    page.locator('form button').first.click()
+    expect(page.locator('.toast')).to_have_text('Заметка сохранена×')
+    other = browser.new_page()
+    other.goto(url)
+    other.locator('.notes').click()
+    assert other.request.get(url.rstrip('/')+'/notes').json()==[]
+    other.close()
+    page.reload()
+    page.locator('.notes').click()
+    expect(page.locator('.note p')).to_have_text('Проверка')
+    page.locator('.note button').first.click()
+    page.locator('textarea').fill('Обновлено')
+    page.locator('form button').first.click()
+    expect(page.locator('.toast')).to_have_text('Заметка сохранена×')
+    page.locator('.notes').click()
+    expect(page.locator('.note p')).to_have_text('Обновлено')
+    page.once('dialog',lambda d:d.accept())
+    page.locator('.note button').last.click()
+    expect(page.locator('.toast')).to_have_text('Заметка удалена×')
+    page.locator('.notes').click()
+    expect(page.locator('.note')).to_have_count(0)
+    print('Notes CRUD OK')
+    assert not errors,errors
+    browser.close()

@@ -1,0 +1,59 @@
+name: cabinet
+x-app: &app
+  build:
+    context: docker
+  image: cabinet-php:local
+  restart: unless-stopped
+  volumes: ['./:/app']
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  php: *app
+  worker:
+    <<: *app
+    user: www-data
+    command: php artisan queue:work redis --sleep=1 --timeout=30 --tries=3 --max-time=3600
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on: [php]
+    ports: ['127.0.0.1:8089:80']
+    volumes:
+      - ./public:/app/public:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cabinet
+      POSTGRES_USER: cabinet
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'cabinet']
+      interval: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: [data:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli','ping']
+      interval: 3s
+      retries: 15
+  assets:
+    profiles: [tools]
+    image: node:22-alpine
+    working_dir: /app
+    volumes: ['./:/app']
+    command: sh -c "npm ci && npm run build"
+  k6:
+    profiles: [tools]
+    image: grafana/k6:latest
+    volumes: ['./tests:/tests:ro']
+    command: run /tests/load.js
+volumes:
+  pg:
+  data:

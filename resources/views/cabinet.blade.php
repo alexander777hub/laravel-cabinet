@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>Заявка № {{ $number }} · Снаблайн</title>
+<link rel="icon" href="/mark.svg">
+@vite(['resources/css/app.css','resources/js/app.js'])
+</head>
+<body x-data="cabinet" @keydown.escape.window="menu=false">
+<header><div class="wrap bar">
+<div class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</div>
+<span class="subtitle">Кабинет покупателя</span>
+<div class="demo" @click.outside="menu=false">
+<button class="secondary" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Демо<span class="wide">-режим</span><i data-lucide="chevron-down"></i></button>
+<div class="options" x-show="menu" x-cloak>
+<small>Сценарий заявки</small>
+@foreach($stages as $key=>$label)
+<a href="?scenario={{ $key }}" @click.prevent="switchTo('{{ $key }}')" :class="{active:scenario==='{{ $key }}'}">{{ $label }}<i x-show="scenario==='{{ $key }}'" data-lucide="check"></i></a>
+@endforeach
+</div></div>
+<button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>УП</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
+</div></header>
+<main class="wrap">
+<div class="heading">
+<div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" @click="copy('{{ $number }}')"><i data-lucide="copy"></i></button></h1>
+<button class="payer" @click="$refs.payer.showModal()"><i data-lucide="building-2"></i>{{ $payer['name'] }}<span>Реквизиты</span><i data-lucide="chevron-right"></i></button></div>
+<button class="secondary notes" @click="openNotes()" aria-label="Мои заметки"><i data-lucide="notebook-pen"></i><span>Мои заметки</span></button>
+</div>
+<div id="offer" data-scenario="{{ $scenario }}" :aria-busy="busy">
+<section class="overview">
+<article class="panel progress">
+<img class="art" src="/cargo.svg" alt="">
+<div class="eyebrow">Статус заявки</div>
+<h2>{{ $title }}</h2>
+<p>{{ $message }}</p>
+<ol>
+@foreach($stages as $label)
+<li class="{{ $loop->index<$step?'done':($loop->index===$step?'now':'') }}" @if($loop->index===$step) aria-current="step" @endif>
+<div><i data-lucide="{{ $loop->index<$step?'check':['inbox','package-search','file-text','package','truck'][$loop->index] }}"></i></div>{{ $label }}</li>
+@endforeach
+</ol>
+<button class="history" @click="$refs.history.showModal()"><i data-lucide="history"></i>История заявки</button>
+</article>
+<article class="panel summary">
+<div class="payment"><span>{{ $step<2?'Предварительная сумма':'Сумма счёта' }}</span><span class="badge {{ $step>=3?'green':'' }}">{{ $payment }}</span></div>
+<strong>{{ $matched ? App\Offer::rub($total) : 'Уточняется' }}</strong>
+<p>{{ ['Цена появится после подбора товаров.','Подобрано 9 из 10 позиций. После подбора последней позиции сумма может измениться.','В счёт включены 9 из 10 позиций.','Оплачены все 9 позиций счёта.','Оплачены все 9 позиций счёта.'][$step] }}</p>
+@if($step)
+<div class="actions"><a class="primary" href="/invoice" download><i data-lucide="download"></i>Скачать счёт <span>PDF</span></a>
+<button class="secondary" aria-label="Посмотреть счёт" title="Посмотреть счёт" @click="$refs.pdf.showModal()"><i data-lucide="eye"></i></button></div>
+<small>{{ $step===1?'Предварительный':'Учебный' }} счёт · Не для оплаты</small>
+@else <small>Счёт ещё не выставлен</small> @endif
+</article>
+</section>
+<section class="panel goods" x-data="{filter:'all',q:'', shown(status,text){return (this.filter==='all'||this.filter===status) && text.toLowerCase().includes(this.q.trim().toLowerCase())}}">
+<div class="toolbar"><h2>Товары <span>{{ count($items) }}</span></h2>
+<label class="search"><i data-lucide="search"></i><input type="search" placeholder="Поиск по товарам" aria-label="Поиск по товарам" x-model="q"></label></div>
+<nav aria-label="Фильтр товаров">
+@foreach(['all'=>['Все',10],'matched'=>['Подобраны',$matched],($step<2?'pending':'unavailable')=>[$step<2?'Ждут подбора':'Недоступны',10-$matched]] as $key=>[$label,$count])
+<button @click="filter='{{ $key }}'" :aria-pressed="filter==='{{ $key }}'">@if($loop->last)<em></em>@endif{{ $label }} <span>{{ $count }}</span></button>
+@endforeach
+</nav>
+<table><thead><tr><th>Товар поставщика / Ваша заявка</th><th>Кол-во</th><th>Цена за ед.</th><th>Сумма</th><th>Отгрузка</th></tr></thead>
+<tbody>
+@foreach($items as $item)
+@php($ok=$item['status']==='matched')
+<tr data-text="{{ implode(' ',[$item['supplierName'],$item['clientName'],$item['supplierSku']]) }}" x-show="shown('{{ $item['status'] }}',$el.dataset.text)">
+<td><div class="product">
+<div class="thumb">@if($ok)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
+<div><b>{{ $item['supplierName'] ?? $item['clientName'] }}</b>
+@if($ok)<small>В заявке: {{ $item['clientName'] }}</small>@else<span class="badge">{{ $step<2?'Ожидает подбора':'Нет у поставщика' }}</span>@endif</div>
+</div></td>
+<td data-label="Количество">{{ $item['quantity'] }} {{ $item['unit'] }}</td>
+<td data-label="Цена за ед.">{{ $ok?App\Offer::rub($item['unitPriceKopecks']):'—' }}</td>
+<td data-label="Сумма"><b>{{ $ok?App\Offer::rub($item['lineTotalKopecks']):'—' }}</b></td>
+<td data-label="Отгрузка">@if($ok)<div class="eta"><i data-lucide="truck"></i><div>{{ str_replace([' после оплаты','-'],['','–'],$item['shippingEta']) }}@if($step<4)<small>после оплаты</small>@endif</div></div>@else — @endif</td>
+</tr>
+@endforeach
+</tbody></table>
+<div class="empty">Товаров не найдено. <button @click="filter='all';q=''">Сбросить фильтры</button></div>
+</section>
+<dialog x-ref="history" @click.self="$el.close()"><article><button class="close" @click="$refs.history.close()" aria-label="Закрыть">×</button><h2>История заявки</h2>
+@foreach(array_slice($stages,0,$step+1) as $stage)
+<p>{{ $stage }} · {{ $loop->last?'Текущий этап':'Завершено' }}</p>
+@endforeach
+</article></dialog>
+</div>
+<footer>Снаблайн · Демонстрационная версия · Все данные учебные</footer>
+</main>
+@include('dialogs')
+<div class="toast" x-cloak x-show="toast" role="status"><span x-text="toast"></span><button @click="toast=''" aria-label="Скрыть">×</button></div>
+</body></html>

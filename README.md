@@ -1,93 +1,117 @@
-# laravel-cabinet
+# Снаблайн · кабинет покупателя
 
+[Открыть заявку № 853933](https://cabinet.pereselkov.com/) · [Мобильный вид](docs/mobile.png) · [Проверка требований](CHECKLIST.md)
 
+Демо открывается без регистрации. Все данные учебные. Счёт не предназначен для оплаты.
 
-## Getting started
+![Страница заявки](docs/desktop.png)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Что попробовать
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+1. В основной заявке подобраны 9 из 10 товаров. Нажмите «Ждут подбора», чтобы найти тройник DN160/110. Прочерки означают отсутствие предложения. В итог входят только строки с известной ценой.
+2. Верните «Все» и найдите товар по названию покупателя, поставщика или артикулу, например DEMO-003. В первой строке показан товар поставщика, под ним — исходная формулировка.
+3. Нажмите «Реквизиты», чтобы проверить плательщика и скопировать ИНН. Кнопка с глазом открывает предварительный просмотр, «Скачать счёт» отдаёт оригинальный PDF.
+4. В меню «Демо-режим» выберите этап. Адрес обновится, ссылкой можно поделиться. Изменения видны только в этой вкладке.
+5. Создайте заметку, дождитесь уведомления и снова откройте «Мои заметки». Попробуйте изменить и удалить запись. На телефоне заметки открываются кнопкой с блокнотом.
 
-## Add your files
+## Логика обработки
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Покупателю нужны текущий этап, следующий шаг и понимание, когда от него ждут действия. Поэтому этапы описывают работу поставщика, а состояние расчётов вынесено рядом с суммой.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/Pereselkov777/laravel-cabinet.git
-git branch -M main
-git push -uf origin main
-```
+| Сценарий | Что изменилось | Что делать покупателю |
+| --- | --- | --- |
+| [Получена](https://cabinet.pereselkov.com/?scenario=received) | Зарегистрированы 10 исходных строк. Цены и счёт пока отсутствуют | Дождаться подбора |
+| [Подбор товаров](https://cabinet.pereselkov.com/?scenario=processing) | Готовы 9 предложений на 131 786 ₽. Можно скачать предварительный счёт. Сумма может измениться | Дождаться ответа поставщика |
+| [Итоговый счёт](https://cabinet.pereselkov.com/?scenario=ready) | Поставщик не подтвердил десятую позицию. Предложение закрыто на 9 товаров | Сверить счёт. В реальной системе далее следует оплата |
+| [Сборка](https://cabinet.pereselkov.com/?scenario=packing) | Оплата подтверждена, склад комплектует заказ | Дождаться отгрузки |
+| [Отгружена](https://cabinet.pereselkov.com/?scenario=shipped) | Товары переданы перевозчику | При получении сверить состав |
 
-## Integrate with your tools
+Исходное состояние взято из [order.json](order.json). Остальные этапы моделируют один возможный ход событий. Для финала выбрана недоступность десятого товара, чтобы сохранить состав выданного счёта. История показывает пройденные этапы выбранного сценария. Переключение демонстрационное, в БД оно не записывается.
 
-* [Set up project integrations](https://gitlab.com/Pereselkov777/laravel-cabinet/-/settings/integrations)
+## Запуск с нуля
 
-## Collaborate with your team
+Нужны Linux или WSL2, Git, OpenSSL, Docker с Compose v2 и свободный порт 8089. Во время первой сборки нужен доступ к реестрам пакетов.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+~~~sh
+git clone https://gitlab.com/Pereselkov777/laravel-cabinet.git
+cd laravel-cabinet
+sh docker/setup.sh
+docker compose ps
+~~~
 
-## Test and Deploy
+Откройте [localhost:8089](http://localhost:8089). Скрипт создаёт .env при первом запуске, генерирует ключ и пароль PostgreSQL, собирает PHP и фронтенд, устанавливает зависимости, применяет миграции, загружает учебную заявку и запускает контейнеры. Повторная загрузка обновляет демонстрационную заявку. Персистентные данные хранятся в томах Compose.
 
-Use the built-in continuous integration in GitLab.
+~~~sh
+docker compose run --rm assets       # пересборка после правок JS или CSS
+docker compose restart worker        # после правок обработчика очереди
+docker compose logs -f worker
+docker compose down                  # остановка с сохранением томов
+docker compose up -d                 # следующий запуск
+~~~
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+## Стек и устройство
 
-***
+- Laravel 12 и PHP 8.4. Blade выводит заявку целиком с первого ответа. Alpine.js и Fetch управляют фильтрами, диалогами, сменой сценария и отслеживанием фоновых операций. Vite собирает Tailwind CSS, собственные стили, иконки Lucide и шрифт Inter локально.
+- PostgreSQL и Eloquent. Исходная заявка хранится как снимок JSONB с уникальным номером и ссылкой на владельца. Класс Offer умножает количество на цену в целых копейках, сверка результата с учебными данными покрыта тестом. Для заметок и операций есть отдельные таблицы и индексы.
+- Middleware Demo устанавливает учебного пользователя для гостевого запроса. OrderPolicy ограничивает доступ к заявке и счёту. Заметки разделены по UUID в серверной сессии. OperationPolicy проверяет и пользователя, и сессию. PDF лежит за пределами public.
+- Redis хранит сессии, очередь и кеш. Заявка кешируется на 300 секунд, заметки конкретной сессии на 60. CabinetObserver удаляет соответствующий ключ после успешного коммита при сохранении или удалении модели. Откат транзакции оставляет кеш в силе.
+- Отдельный воркер выполняет WriteNote. Клиент передаёт UUID команды, Form Request проверяет поля, контроллер регистрирует операцию и возвращает HTTP 202. Повтор команды с тем же ключом не создаёт дубль. Внутри транзакции воркер блокирует операцию и проверяет версию заметки при изменении или удалении. Предусмотрены три попытки при сбое.
+- Alpine опрашивает статус через 1 секунду, затем через 3 секунды. Один активный запрос на изменение на вкладку. UUID хранится в sessionStorage для восстановления после перезагрузки. При завершении выводится уведомление. Ошибки валидации остаются в форме.
 
-# Editing this README
+| Метод | Путь | Назначение |
+| --- | --- | --- |
+| GET | /?scenario=processing | Страница заявки |
+| GET | /invoice или /invoice?preview=1 | Скачивание или просмотр PDF |
+| GET | /notes | Заметки сессии |
+| POST | /notes | Команда create, update или delete с CSRF-токеном |
+| GET | /operations/{uuid} | Статус pending, processing, completed, conflict или failed |
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Проверки
 
-## Suggestions for a good README
+~~~sh
+docker compose exec -u www-data php vendor/bin/phpunit --do-not-cache-result
+python3 -m venv /tmp/cabtest
+/tmp/cabtest/bin/pip install playwright
+/tmp/cabtest/bin/playwright install --with-deps chromium
+/tmp/cabtest/bin/python tests/browser.py
+sh tests/bench.sh
+~~~
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+PHPUnit выполняется с изолированной SQLite в памяти. Покрыты расчёты, сценарии, права, скачивание, валидация, инвалидация после коммита, повторная доставка и конфликт версии. Сквозной браузерный тест проверяет настоящий стек PostgreSQL, Redis и worker, изоляцию сессий, фильтры, сценарии и побайтовое совпадение PDF. Для проверки опубликованной версии передайте адрес вторым аргументом после tests/browser.py.
 
-## Name
-Choose a self-explaining name for your project.
+### k6
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Локальный Docker, 6 виртуальных пользователей, по 20 секунд на режим. Измеряется GET / с проверкой суммы, без загрузки статики. Скрипт меняет CACHE_ORDERS только в локальном окружении и возвращает исходную настройку. Redis для очереди и сессий остаётся включённым.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+| Прогон | Кеш заявки | Запросов/с | p95, мс | p99, мс | Ошибки |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | выкл. | 128,47 | 79,85 | 100,38 | 0% |
+| 1 | вкл. | 100,55 | 78,95 | 93,75 | 0% |
+| 2 | выкл. | 158,83 | 49,09 | 54,86 | 0% |
+| 2 | вкл. | 152,04 | 51,97 | 58,33 | 0% |
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Устойчивого выигрыша по задержкам нет. В обоих прогонах пропускная способность с кешем ниже. Здесь чтение одной строки по уникальному индексу дёшево, обращение к Redis и десериализация тоже требуют времени. Для решения о включении кеша на реальных данных стоит повторить замеры с типичными объёмами и профилем нагрузки.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Публикация на VPS
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Проверено с Docker Compose, системным Nginx и DNS через Cloudflare. На чистом сервере установите Git, OpenSSL, Nginx и Docker с плагином Compose. Направьте домен на VPS. Подготовьте сертификат и ключ для домена, укажите их пути и имя хоста в docker/cabinet.conf. При смене адреса также замените APP_URL в docker/setup.sh. Для origin-сертификата Cloudflare нужен проксируемый DNS и режим Full (strict).
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+~~~sh
+cd /var/www
+git clone https://gitlab.com/Pereselkov777/laravel-cabinet.git
+cd laravel-cabinet
+sh docker/setup.sh production
+curl -fsS http://127.0.0.1:8089/up
+install -m 644 docker/cabinet.conf /etc/nginx/sites-available/cabinet.pereselkov.com.conf
+ln -s /etc/nginx/sites-available/cabinet.pereselkov.com.conf /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
+curl -fsS https://cabinet.pereselkov.com/up
+~~~
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Системный Nginx завершает TLS и передаёт запрос в контейнер на 127.0.0.1:8089. PostgreSQL и Redis доступны только в сети проекта. Воркеры запускаются отдельно от PHP-FPM. При готовых образе cabinet-php:local и каталоге public/build можно выполнить PREBUILT=1 sh docker/setup.sh production. Для обновления из Git выполните git pull --ff-only и повторите sh docker/setup.sh production. Скрипт сохраняет существующий .env, поэтому для публикации используйте отдельную папку без локальных настроек. Не добавляйте .env и приватный ключ в Git.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Границы прототипа
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Одна учебная заявка, демонстрационный пользователь, статический PDF, без реальной оплаты и подключения к ERP. Заметки привязаны к сессии, после её окончания они недоступны, автоматическая очистка БД не настроена. Реальный кабинет потребует входа с проверкой принадлежности клиента к организации, хранения версий предложений и счетов, контроля сроков хранения данных и мониторинга очередей. Внешние изменения через прямой SQL потребуют отдельной инвалидации кеша.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+При разработке использован OpenAI Codex для проектирования интерфейса, написания кода, тестов, подготовки Docker и проверки публикации.
