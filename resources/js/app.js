@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
 import {
     createIcons,
+    ArrowDown,
     SlidersHorizontal,
     ChevronDown,
     ChevronRight,
@@ -22,6 +23,7 @@ import {
 const icons = () =>
     createIcons({
         icons: {
+            ArrowDown,
             SlidersHorizontal,
             ChevronDown,
             ChevronRight,
@@ -101,6 +103,19 @@ Alpine.data("itemEditor", () => ({
             source.unitPriceKopecks === null
                 ? ""
                 : String(source.unitPriceKopecks / 100);
+    },
+    openPrice() {
+        this.fields.status = "matched";
+        this.$nextTick(() => {
+            const input = this.$refs.priceInput;
+            input.focus({ preventScroll: true });
+            input.scrollIntoView({
+                block: "center",
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "instant"
+                    : "smooth",
+            });
+        });
     },
     get cents() {
         if (this.fields.status === "pending") return null;

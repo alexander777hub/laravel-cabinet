@@ -19,7 +19,11 @@ with sync_playwright() as pw:
     page.locator('.pages button').last.click()
     page.locator('a.product').last.click()
     expect(page.locator('[name=status]')).to_have_value('pending')
-    page.locator('[name=status]').select_option('matched')
+    expect(page.locator('.price-jump')).to_be_in_viewport()
+    page.locator('.price-jump').click()
+    expect(page.locator('[name=status]')).to_have_value('matched')
+    expect(page.locator('[name=price]')).to_be_focused()
+    expect(page.locator('[name=price]')).to_be_in_viewport()
     fields={'clientName':'Тройник DN160/110 45°','supplierName':'Тройник ПВХ 160 мм','supplierSku':'SKU-10','quantity':'5','unit':'шт.','price':'123,45','shippingEta':'3 дня'}
     for name,value in fields.items():
         page.locator(f'[name={name}]').fill(value)

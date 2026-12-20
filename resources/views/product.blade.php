@@ -24,6 +24,10 @@
 <div><small>Позиция № {{ $item['id'] }} · {{ $stages[$scenario] }}</small>
 <h1 x-text="item.supplierName || item.clientName">{{ $item['supplierName'] ?? $item['clientName'] }}</h1></div>
 </div>
+<button type="button" class="price-jump" @click="openPrice()" :disabled="busy" aria-controls="supplier-fields">
+    <span x-text="cents && cents <= 900000000 ? 'За единицу · ' + (cents / 100).toLocaleString('ru-RU') + ' ₽' : 'Цена не указана'"></span>
+    <b><span x-text="fields.status === 'pending' ? 'Указать цену и товар' : 'К цене и срокам'"></span><i data-lucide="arrow-down"></i></b>
+</button>
 <fieldset :disabled="busy">
 <legend>Ваша заявка</legend>
 <label>Название в заявке<textarea rows="2" name="clientName" required maxlength="220" x-model="fields.clientName"></textarea></label>
@@ -32,19 +36,19 @@
 <label>Единица измерения<input name="unit" required maxlength="16" x-model="fields.unit"></label>
 </div>
 </fieldset>
-<fieldset :disabled="busy">
+<fieldset id="supplier-fields" :disabled="busy">
 <legend>Предложение поставщика</legend>
-<label>Статус подбора<select name="status" x-model="fields.status">
+<label>Статус подбора<select name="status" x-model="fields.status" @change="if ($event.target.value === 'matched') openPrice()">
 <option value="pending">Ожидает подбора</option>
 <option value="matched">Подобрано</option>
 </select></label>
-<p x-show="fields.status==='pending'">При сохранении этого статуса предложение поставщика будет очищено. Позиция не войдёт в сумму счёта.</p>
+<p x-show="fields.status==='pending'"><span x-show="item.editable?.status === 'matched'">При сохранении предложение поставщика будет очищено. Позиция не войдёт в сумму счёта.</span><span x-show="item.editable?.status === 'pending'">Выберите «Подобрано», чтобы указать товар, цену и срок отгрузки.</span></p>
 <template x-if="fields.status==='matched'">
 <div>
 <label>Товар поставщика<textarea rows="2" name="supplierName" maxlength="220" required x-model="fields.supplierName"></textarea></label>
 <div class="twocol">
 <label>Артикул<input name="supplierSku" maxlength="80" x-model="fields.supplierSku"></label>
-<label>Цена за единицу, ₽<input name="price" inputmode="decimal" required x-model="price"></label>
+<label>Цена за единицу, ₽<input name="price" x-ref="priceInput" placeholder="0,00" inputmode="decimal" required x-model="price"></label>
 </div>
 <label>Срок отгрузки<input name="shippingEta" maxlength="120" placeholder="Например, 3 рабочих дня после оплаты" x-model="fields.shippingEta"></label>
 </div>
