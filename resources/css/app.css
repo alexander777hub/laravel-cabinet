@@ -860,4 +860,232 @@ form button {
         font-size: 21px;
     }
 }
-.pages { display:flex; justify-content:center; align-items:center; gap:16px; padding:16px; border-top:1px solid var(--line); }
+.pages {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+}
+.pages,
+.page-buttons,
+.pages label,
+.qty-field,
+.product-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.pages {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 16px 26px;
+    color: var(--muted);
+    font-size: 13px;
+}
+.pages select,
+.qty-field input {
+    border: 1px solid #cad3e3;
+    border-radius: 9px;
+    padding: 9px;
+    background: white;
+    color: #172339;
+}
+.pages .secondary {
+    height: 36px;
+}
+.pages button:disabled {
+    cursor: default;
+}
+.product {
+    font-weight: 400;
+}
+.product b {
+    color: #214fc8;
+    text-decoration: underline;
+    text-decoration-color: #c3d5fa;
+    text-underline-offset: 3px;
+}
+.product:hover b {
+    text-decoration-color: currentColor;
+}
+.item-page {
+    margin-top: 28px;
+}
+.return,
+.restore {
+    color: var(--blue);
+    width: fit-content;
+}
+.item-layout {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 20px;
+    margin-top: 22px;
+}
+.item-layout article {
+    padding: 28px;
+}
+.item-page .thumb {
+    width: 98px;
+    height: 98px;
+}
+.item-page .thumb img {
+    width: 80px;
+}
+.item-page h1 {
+    margin-top: 10px;
+    font-size: 24px;
+}
+.item-page dl {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 18px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+}
+.item-page dt {
+    color: var(--muted);
+}
+.qty-field {
+    margin-top: 22px;
+}
+.qty-field input {
+    width: 100%;
+    font-size: 18px;
+}
+.qty-field input:focus,
+.pages select:focus {
+    outline: 2px solid var(--blue);
+}
+.restore {
+    font-size: 13px;
+    margin: 12px 0 24px;
+}
+.item-page strong {
+    display: block;
+    font-size: 28px;
+}
+.item-page .primary {
+    width: 100%;
+    margin: 20px 0 12px;
+}
+.item-page [role="status"] {
+    margin-top: 12px;
+    color: #214fc8;
+}
+@media (max-width: 850px) {
+    .item-layout {
+        grid-template-columns: 1fr;
+    }
+    .item-layout article {
+        padding: 20px;
+    }
+    .item-page h1 {
+        font-size: 19px;
+    }
+    .item-page .thumb {
+        width: 55px;
+        height: 55px;
+    }
+    .item-page dl {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .item-page dd {
+        margin-bottom: 10px;
+    }
+    .item-page {
+        padding-bottom: 28px;
+    }
+    .pages {
+        padding: 12px 16px;
+    }
+    .product-intro {
+        align-items: start;
+    }
+}
+.item-page fieldset {
+    margin-top: 24px;
+    padding-top: 8px;
+    min-width: 0;
+}
+.item-page legend {
+    font-size: 18px;
+    font-weight: 650;
+}
+.item-page label {
+    display: block;
+    font-size: 13px;
+    color: #52617a;
+    margin-top: 10px;
+    min-width: 0;
+}
+.item-page textarea,
+.item-page input,
+.item-page select {
+    display: block;
+    border: 1px solid #cad3e3;
+    border-radius: 9px;
+    padding: 11px 12px;
+    margin-top: 6px;
+    width: 100%;
+    font-size: 15px;
+    color: #172339;
+    background: white;
+}
+.item-page textarea:focus,
+.item-page input:focus,
+.item-page select:focus {
+    outline: 2px solid var(--blue);
+}
+.item-page p {
+    margin-top: 12px;
+}
+.item-summary {
+    align-self: start;
+    position: sticky;
+    top: 20px;
+}
+.item-page h1 {
+    overflow-wrap: anywhere;
+}
+.item-page [role="status"].error {
+    color: #b52b18;
+}
+.item-summary strong {
+    overflow-wrap: anywhere;
+}
+.twocol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+@media (max-width: 850px) {
+    .item-summary {
+        position: static;
+    }
+    .item-page textarea,
+.item-page input,
+    .item-page select {
+        font-size: 16px;
+    }
+}
+@media (max-width: 420px) {
+    .twocol {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+.eta,
+.product {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@media (min-width: 851px) {
+    .eta {
+        max-width: 180px;
+    }
+}

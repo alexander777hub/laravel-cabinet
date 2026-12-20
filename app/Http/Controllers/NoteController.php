@@ -29,6 +29,7 @@ class NoteController
             'action' => $request->validated('action'), 'payload' => $request->safe()->except(['key', 'action']),
         ]);
         Gate::authorize('view', $op);
+        abort_unless($op->action === $request->validated('action'), 409);
         if ($op->wasRecentlyCreated || $op->status === 'pending') {
             WriteNote::dispatch($op->id)->afterCommit();
         }

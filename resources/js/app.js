@@ -64,6 +64,124 @@ const json = async (url, options = {}) => {
     return response.json();
 };
 
+async function waitForOperation(id) {
+    for (let attempt = 0; attempt < 45; attempt++) {
+        await delay(attempt < 5 ? 700 : 2500);
+        try {
+            const op = await json("/operations/" + id);
+            if (!["pending", "processing"].includes(op.status)) return op;
+        } catch (error) {
+            if ([403, 404].includes(error.status)) throw error;
+        }
+    }
+    throw new Error("Статус пока неизвестен. Обновите страницу для проверки.");
+}
+
+Alpine.data("itemEditor", () => ({
+    item: {},
+    fields: {},
+    price: "",
+    busy: false,
+    message: "",
+    failed: false,
+    init() {
+        this.item = JSON.parse(
+            document.getElementById("item-data").textContent,
+        );
+        this.fill(this.item.editable);
+        const key = sessionStorage.getItem(this.storage);
+        if (key) this.track(key);
+    },
+    get storage() {
+        return "cabinet:item:" + this.item.id;
+    },
+    fill(source) {
+        this.fields = { ...source };
+        this.price =
+            source.unitPriceKopecks === null
+                ? ""
+                : String(source.unitPriceKopecks / 100);
+    },
+    get cents() {
+        if (this.fields.status === "pending") return null;
+        const input = String(this.price).trim().replace(",", ".");
+        if (!/^\d{1,7}(\.\d{1,2})?$/.test(input)) return null;
+        const [rub, kop = ""] = input.split(".");
+        return Number(rub) * 100 + Number(kop.padEnd(2, "0"));
+    },
+    get total() {
+        if (
+            !this.cents ||
+            !Number.isInteger(this.fields.quantity) ||
+            this.fields.quantity < 1
+        )
+            return "—";
+        return (
+            ((this.cents * this.fields.quantity) / 100).toLocaleString(
+                "ru-RU",
+                { maximumFractionDigits: 2 },
+            ) + " ₽"
+        );
+    },
+    async save() {
+        if (this.busy) return;
+        if (
+            this.fields.status === "matched" &&
+            (!this.cents || this.cents > 900000000)
+        ) {
+            this.failed = true;
+            this.message = "Введите цену от 0,01 до 9 000 000 ₽.";
+            return;
+        }
+        this.failed = false;
+        this.busy = true;
+        try {
+            const op = await json("/products/" + this.item.id, {
+                method: "PATCH",
+                body: JSON.stringify({
+                    ...this.fields,
+                    unitPriceKopecks: this.cents,
+                    version: this.item.version,
+                    key: crypto.randomUUID(),
+                }),
+            });
+            sessionStorage.setItem(this.storage, op.id);
+            await this.track(op.id);
+        } catch (e) {
+            this.failed = true;
+            this.message = e.message;
+            this.busy = false;
+        }
+    },
+    async track(id) {
+        this.busy = true;
+        this.message = "Сохраняем изменения…";
+        try {
+            const op = await waitForOperation(id);
+            sessionStorage.removeItem(this.storage);
+            if (op.status === "completed") {
+                this.item = await json(location.pathname + location.search);
+                this.fill(this.item.editable);
+                this.message = "Изменения сохранены";
+                this.busy = false;
+                return;
+            }
+            this.failed = true;
+            this.message =
+                op.status === "conflict"
+                    ? "Позицию изменили в другой вкладке. Обновите страницу."
+                    : "Ошибка сохранения. Повторите попытку.";
+            this.busy = op.status === "conflict";
+        } catch (e) {
+            if ([403, 404].includes(e.status)) {
+                sessionStorage.removeItem(this.storage);
+                this.busy = false;
+            }
+            this.failed = true;
+            this.message = e.message;
+        }
+    },
+}));
 Alpine.data("products", () => ({
     q: "",
     filter: "all",
@@ -72,17 +190,42 @@ Alpine.data("products", () => ({
     items: [],
     visible: [],
     init() {
-        this.items = Array.from(this.$el.querySelectorAll("tbody tr"), (row, index) => ({
-            index, status: row.dataset.status, text: row.dataset.text.toLowerCase(),
-        }));
+        this.items = Array.from(
+            this.$el.querySelectorAll("tbody tr"),
+            (row, index) => ({
+                index,
+                status: row.dataset.status,
+                text: row.dataset.text.toLowerCase(),
+            }),
+        );
+        const previous = JSON.parse(sessionStorage.getItem("cabinet:goods"));
+        sessionStorage.removeItem("cabinet:goods");
+        const size = Number(localStorage.getItem("cabinet:size"));
+        if ([2, 5, 10, 20, 50].includes(size)) this.size = size;
+        if (previous && location.hash === "#goods") {
+            this.q = previous.q;
+            this.filter = previous.filter;
+        }
+        this.$watch("size", () => {
+            localStorage.setItem("cabinet:size", this.size);
+            this.showPage(1);
+        });
         this.$watch("q", () => this.showPage(1));
         this.$watch("filter", () => this.showPage(1));
-        this.showPage(1);
+        this.showPage(Math.max(1, Math.min(previous?.page || 1, this.pages)));
+    },
+    remember() {
+        sessionStorage.setItem(
+            "cabinet:goods",
+            JSON.stringify({ page: this.page, filter: this.filter, q: this.q }),
+        );
     },
     get matches() {
         const query = this.q.trim().toLowerCase();
-        return this.items.filter(item =>
-            (this.filter === "all" || this.filter === item.status) && item.text.includes(query)
+        return this.items.filter(
+            (item) =>
+                (this.filter === "all" || this.filter === item.status) &&
+                item.text.includes(query),
         );
     },
     get pages() {
@@ -91,7 +234,9 @@ Alpine.data("products", () => ({
     showPage(page) {
         this.page = page;
         const start = (this.page - 1) * this.size;
-        this.visible = this.matches.slice(start, start + this.size).map(item => item.index);
+        this.visible = this.matches
+            .slice(start, start + this.size)
+            .map((item) => item.index);
     },
 }));
 
@@ -110,6 +255,8 @@ Alpine.data("cabinet", () => ({
     init() {
         const id = sessionStorage.getItem(storageKey);
         if (id) this.track(id);
+        const pending = sessionStorage.getItem("cabinet:status");
+        if (pending) this.trackStatus(pending);
     },
     notify(text, sticky = false) {
         clearTimeout(this.timer);
@@ -128,22 +275,46 @@ Alpine.data("cabinet", () => ({
         this.menu = false;
         if (this.busy) return;
         this.busy = true;
-        const url = "/?scenario=" + key;
         try {
-            const res = await fetch(url);
-            if (!res.ok) throw Error();
+            const op = await json("/orders/853933/status", {
+                method: "PATCH",
+                body: JSON.stringify({ key: crypto.randomUUID(), stage: key }),
+            });
+            sessionStorage.setItem("cabinet:status", op.id);
+            await this.trackStatus(op.id);
+        } catch (error) {
+            this.busy = false;
+            this.notify(error.message);
+        }
+    },
+    async trackStatus(id) {
+        this.busy = true;
+        this.notify("Меняем статус заявки…", true);
+        try {
+            const op = await waitForOperation(id);
+            sessionStorage.removeItem("cabinet:status");
+            if (op.status === "failed")
+                throw Error("Не удалось изменить статус");
+            const res = await fetch("/", { cache: "no-store" });
+            if (!res.ok) throw Error("Обновите страницу для проверки статуса");
             const doc = new DOMParser().parseFromString(
                 await res.text(),
                 "text/html",
             );
-            document
-                .querySelector("#offer")
-                .replaceWith(doc.querySelector("#offer"));
-            this.scenario = key;
-            history.replaceState(null, "", url);
+            const offer = doc.querySelector("#offer");
+            document.querySelector("#offer").replaceWith(offer);
+            this.scenario = offer.dataset.scenario;
+            history.replaceState(null, "", "/?scenario=" + this.scenario);
             icons();
-        } catch {
-            this.notify("Не удалось загрузить сценарий");
+            this.notify(
+                op.status === "conflict"
+                    ? "Статус обновлён в другой вкладке"
+                    : "Статус заявки изменён",
+            );
+        } catch (error) {
+            if ([403, 404].includes(error.status))
+                sessionStorage.removeItem("cabinet:status");
+            this.notify(error.message);
         } finally {
             this.busy = false;
         }

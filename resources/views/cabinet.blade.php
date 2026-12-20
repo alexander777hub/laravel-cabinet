@@ -13,7 +13,7 @@
 <div class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</div>
 <span class="subtitle">Кабинет покупателя</span>
 <div class="demo" @click.outside="menu=false">
-<button class="secondary" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Демо<span class="wide">-режим</span><i data-lucide="chevron-down"></i></button>
+<button class="secondary" :disabled="busy" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Демо<span class="wide">-режим</span><i data-lucide="chevron-down"></i></button>
 <div class="options" x-show="menu" x-cloak>
 <small>Сценарий заявки</small>
 @foreach($stages as $key=>$label)
@@ -46,15 +46,15 @@
 <article class="panel summary">
 <div class="payment"><span>{{ $step<2?'Предварительная сумма':'Сумма счёта' }}</span><span class="badge {{ $step>=3?'green':'' }}">{{ $payment }}</span></div>
 <strong>{{ $matched ? App\Offer::rub($total) : 'Уточняется' }}</strong>
-<p>{{ ['Цена появится после подбора товаров.','Подобрано 9 из 10 позиций. После подбора последней позиции сумма может измениться.','В счёт включены 9 из 10 позиций.','Оплачены все 9 позиций счёта.','Оплачены все 9 позиций счёта.'][$step] }}</p>
-@if($step)
-<div class="actions"><a class="primary" href="/invoice" download><i data-lucide="download"></i>Скачать счёт <span>PDF</span></a>
+<p>{{ $summary }}</p>
+@if($matched)
+<div class="actions"><a class="primary" href="/invoice?scenario={{ $scenario }}" download><i data-lucide="download"></i>Скачать счёт <span>PDF</span></a>
 <button class="secondary" aria-label="Посмотреть счёт" title="Посмотреть счёт" @click="$refs.pdf.showModal()"><i data-lucide="eye"></i></button></div>
-<small>{{ $step===1?'Предварительный':'Учебный' }} счёт · Не для оплаты</small>
+<small>{{ $changed?'Пересчитанный':($step===1?'Предварительный':'Учебный') }} счёт · Не для оплаты</small>
 @else <small>Счёт ещё не выставлен</small> @endif
 </article>
 </section>
-<section class="panel goods" x-data="products">
+<section id="goods" class="panel goods" x-data="products">
 <div class="toolbar"><h2>Товары <span>{{ count($items) }}</span></h2>
 <label class="search"><i data-lucide="search"></i><input type="search" placeholder="Поиск по товарам" aria-label="Поиск по товарам" x-model="q"></label></div>
 <nav aria-label="Фильтр товаров">
@@ -67,22 +67,26 @@
 @foreach($items as $item)
 @php($ok=$item['status']==='matched')
 <tr data-text="{{ implode(' ',[$item['supplierName'],$item['clientName'],$item['supplierSku']]) }}" data-status="{{ $item['status'] }}" x-show="visible.includes({{ $loop->index }})">
-<td><div class="product">
-<div class="thumb">@if($ok)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
+<td><a class="product" href="/products/{{ $item['id'] }}?scenario={{ $scenario }}" @click="remember()">
+<div class="thumb">@if($ok && $item['id']<10)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
 <div><b>{{ $item['supplierName'] ?? $item['clientName'] }}</b>
 @if($ok)<small>В заявке: {{ $item['clientName'] }}</small>@else<span class="badge">{{ $step<2?'Ожидает подбора':'Нет у поставщика' }}</span>@endif</div>
-</div></td>
+</a></td>
 <td data-label="Количество">{{ $item['quantity'] }} {{ $item['unit'] }}</td>
 <td data-label="Цена за ед.">{{ $ok?App\Offer::rub($item['unitPriceKopecks']):'—' }}</td>
 <td data-label="Сумма"><b>{{ $ok?App\Offer::rub($item['lineTotalKopecks']):'—' }}</b></td>
-<td data-label="Отгрузка">@if($ok)<div class="eta"><i data-lucide="truck"></i><div>{{ str_replace([' после оплаты','-'],['','–'],$item['shippingEta']) }}@if($step<4)<small>после оплаты</small>@endif</div></div>@else — @endif</td>
+<td data-label="Отгрузка">@if($ok && $item['shippingEta'])<div class="eta"><i data-lucide="truck"></i><div>{{ str_replace(' после оплаты','',$item['shippingEta']) }}@if(str_ends_with($item['shippingEta'],' после оплаты'))<small>после оплаты</small>@endif</div></div>@else — @endif</td>
 </tr>
 @endforeach
 </tbody></table>
-<div class="pages" x-show="pages>1" x-cloak>
+<div class="pages">
+<label>На странице <select x-model.number="size" aria-label="Товаров на странице">
+@foreach([2,5,10,20,50] as $size)<option value="{{ $size }}">{{ $size }}</option>@endforeach
+</select></label>
+<div class="page-buttons" x-show="pages>1" x-cloak>
 <button class="secondary" :disabled="page===1" @click="showPage(page-1)">Назад</button>
 <span x-text="page+' из '+pages" aria-live="polite"></span>
-<button class="secondary" :disabled="page>=pages" @click="showPage(page+1)">Далее</button>
+<button class="secondary" :disabled="page>=pages" @click="showPage(page+1)">Далее</button></div>
 </div>
 <div class="empty">Товаров не найдено. <button @click="filter='all';q=''">Сбросить фильтры</button></div>
 </section>

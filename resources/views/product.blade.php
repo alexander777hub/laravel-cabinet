@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{{ $item['clientName'] }} · Снаблайн</title>
+<link rel="icon" href="/mark.svg">
+@vite(['resources/css/app.css','resources/js/app.js'])
+</head>
+<body>
+@php($ok=$item['status']==='matched')
+@php($back='/?scenario='.$scenario.'#goods')
+<header><div class="wrap bar">
+<a href="{{ $back }}" class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</a>
+<span class="subtitle">Кабинет покупателя</span>
+</div></header>
+<script type="application/json" id="item-data">@json($item)</script>
+<main class="wrap item-page" x-data="itemEditor">
+<a class="return" href="{{ $back }}">← К товарам заявки № {{ $number }}</a>
+<form @submit.prevent="save" class="item-layout">
+<article class="panel">
+<div class="product-intro">
+<div class="thumb">@if($ok && $item['id']<10)<img src="/parts/{{ $item['id'] }}.svg" alt="">@else<i data-lucide="package-search"></i>@endif</div>
+<div><small>Позиция № {{ $item['id'] }} · {{ $stages[$scenario] }}</small>
+<h1 x-text="item.supplierName || item.clientName">{{ $item['supplierName'] ?? $item['clientName'] }}</h1></div>
+</div>
+<fieldset :disabled="busy">
+<legend>Ваша заявка</legend>
+<label>Название в заявке<textarea rows="2" name="clientName" required maxlength="220" x-model="fields.clientName"></textarea></label>
+<div class="twocol">
+<label>Количество<input name="quantity" type="number" min="1" max="1000000" required step="1" x-model.number="fields.quantity"></label>
+<label>Единица измерения<input name="unit" required maxlength="16" x-model="fields.unit"></label>
+</div>
+</fieldset>
+<fieldset :disabled="busy">
+<legend>Предложение поставщика</legend>
+<label>Статус подбора<select name="status" x-model="fields.status">
+<option value="pending">Ожидает подбора</option>
+<option value="matched">Подобрано</option>
+</select></label>
+<p x-show="fields.status==='pending'">При сохранении этого статуса предложение поставщика будет очищено. Позиция не войдёт в сумму счёта.</p>
+<template x-if="fields.status==='matched'">
+<div>
+<label>Товар поставщика<textarea rows="2" name="supplierName" maxlength="220" required x-model="fields.supplierName"></textarea></label>
+<div class="twocol">
+<label>Артикул<input name="supplierSku" maxlength="80" x-model="fields.supplierSku"></label>
+<label>Цена за единицу, ₽<input name="price" inputmode="decimal" required x-model="price"></label>
+</div>
+<label>Срок отгрузки<input name="shippingEta" maxlength="120" placeholder="Например, 3 рабочих дня после оплаты" x-model="fields.shippingEta"></label>
+</div>
+</template>
+</fieldset>
+</article>
+<article class="panel item-summary">
+<h2>Сумма по позиции</h2>
+<strong x-text="total"></strong>
+<p>Количество × цена за единицу</p>
+<button type="submit" class="primary" :disabled="busy" x-text="busy?'Сохранение…':'Сохранить изменения'"></button>
+<p role="status" :class="{'error':failed}" x-text="message"></p>
+<button type="button" class="restore" @click="fill(item.original);message='Исходные значения подставлены. Сохраните изменения.';failed=false" :disabled="busy">Вернуть исходные значения</button>
+<small>Изменения действуют только в вашей демо-сессии. После сохранения сумма заявки и учебный счёт пересчитаются.</small>
+@if($step===0)<p>На этапе «Получена» предложения скрыты. Выберите «Подбор товаров» в демо-режиме, чтобы увидеть цены.</p>@endif
+</article>
+</form>
+</main></body></html>

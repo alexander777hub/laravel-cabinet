@@ -10,8 +10,8 @@
 <dialog x-ref="pdf" class="pdf" @click.self="$el.close()"><article>
 <button class="close" @click="$refs.pdf.close()" aria-label="Закрыть">×</button>
 <h2>Счёт № {{ $invoice }}</h2>
-<iframe title="Учебный счёт" src="/invoice?preview=1" loading="lazy"></iframe>
-<a class="primary" href="/invoice" download>Скачать PDF</a>
+<iframe title="Учебный счёт" x-bind:src="'/invoice?preview=1&scenario='+scenario" loading="lazy"></iframe>
+<a class="primary" x-bind:href="'/invoice?scenario='+scenario" download>Скачать PDF</a>
 </article></dialog>
 <dialog x-ref="notes" @click.self="$el.close()"><article>
 <button class="close" @click="$refs.notes.close()" aria-label="Закрыть">×</button>
