@@ -16,7 +16,7 @@ Route::middleware(Demo::class)->group(function () {
 
     Route::middleware(Employee::class)->group(function () {
         Route::post('/demo/reset', [DemoController::class, 'reset']);
-        Route::patch('/orders/853933/status', StatusController::class)->middleware('throttle:notes');
+        Route::patch('/orders/{number}/status', StatusController::class)->middleware('throttle:notes');
         Route::patch('/products/{position}', [OfferController::class, 'update'])->whereNumber('position')->middleware('throttle:notes');
         Route::get('/notes', [NoteController::class, 'index']);
         Route::post('/notes', [NoteController::class, 'store'])->middleware('throttle:notes');

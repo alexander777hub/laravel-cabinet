@@ -12,10 +12,12 @@ class DemoState extends Model
 {
     protected $guarded = [];
 
-    public static function current(int $orderId, string $owner): string
+    public static function current(Order $order, string $owner): string
     {
-        $load = fn () => self::whereOrderId($orderId)->whereOwner($owner)->value('stage') ?? 'processing';
+        $load = fn () => ['stage' => self::whereOrderId($order->id)->whereOwner($owner)->value('stage')];
 
-        return config('cabinet.cache') ? Cache::remember("stage:$orderId:$owner", 120, $load) : $load();
+        $state = config('cabinet.cache') ? Cache::remember("stage:v2:$order->id:$owner", 120, $load) : $load();
+
+        return $state['stage'] ?? $order->initial_stage;
     }
 }

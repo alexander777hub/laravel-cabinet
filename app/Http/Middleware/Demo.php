@@ -20,8 +20,10 @@ class Demo
         if (! session()->has('owner')) {
             session(['owner' => (string) Str::uuid()]);
         }
-        $load = fn () => Order::whereNumber('853933')->firstOrFail();
-        $order = config('cabinet.cache') ? Cache::remember('order:853933', 300, $load) : $load();
+        $id = Order::whereUserId(Auth::id())->where('is_demo', true)->orderBy('id')->value('id');
+        abort_if($id === null, 403);
+        $load = fn () => Order::findOrFail($id);
+        $order = config('cabinet.cache') ? Cache::remember("order:id:$id", 300, $load) : $load();
         Gate::authorize('view', $order);
         $request->attributes->set('order', $order);
         $response = $next($request);

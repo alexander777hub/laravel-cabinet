@@ -8,19 +8,19 @@
 <link rel="icon" href="/mark.svg">
 @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
-<body data-mode="{{ $employee?'employee':'buyer' }}" x-data="cabinet" @keydown.escape.window="menu=false">
+<body data-status-url="{{ url('/orders/'.rawurlencode($number).'/status') }}" data-mode="{{ $employee?'employee':'buyer' }}" x-data="cabinet" @keydown.escape.window="menu=false">
 <header><div class="wrap bar">
 <div class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</div>
 <span class="subtitle">{{ $employee?'Кабинет сотрудника':'Кабинет покупателя' }}</span>
 @include('mode')
-<button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>УП</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
+<button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>{{ mb_strtoupper(mb_substr(preg_replace('/^(ООО|АО|ИП)\s+/u', '', $payer['name']), 0, 2)) }}</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
 </div></header>
 <main class="wrap">
 @if(session('demo_reset'))
 <div class="reset-message" role="status">Исходная заявка восстановлена</div>
 @endif
 <div class="heading {{ $employee?'staff-heading':'' }}">
-<div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" @click="copy('{{ $number }}')"><i data-lucide="copy"></i></button></h1>
+<div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" data-number="{{ $number }}" @click="copy($el.dataset.number)"><i data-lucide="copy"></i></button></h1>
 <button class="payer" @click="$refs.payer.showModal()"><i data-lucide="building-2"></i>{{ $payer['name'] }}<span>Реквизиты</span><i data-lucide="chevron-right"></i></button></div>
 @if($employee)
 <div class="employee-tools">

@@ -11,12 +11,13 @@ use Illuminate\Support\Facades\Gate;
 
 class StatusController
 {
-    public function __invoke(ChangeStatusRequest $request)
+    public function __invoke(ChangeStatusRequest $request, string $number)
     {
         $order = $request->attributes->get('order');
+        abort_unless($order->number === $number, 404);
         $scope = ['owner' => session('owner'), 'order_id' => $order->id];
-        $op = DB::transaction(function () use ($request, $scope) {
-            DemoState::firstOrCreate($scope);
+        $op = DB::transaction(function () use ($request, $scope, $order) {
+            DemoState::firstOrCreate($scope, ['stage' => $order->initial_stage]);
             $state = DemoState::where($scope)->lockForUpdate()->firstOrFail();
             $op = Operation::firstOrCreate(['id' => $request->validated('key')], $scope + [
                 'action' => 'status', 'user_id' => $request->user()->id,

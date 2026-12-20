@@ -296,7 +296,7 @@ Alpine.data("cabinet", () => ({
         if (this.busy) return;
         this.busy = true;
         try {
-            const op = await json("/orders/853933/status", {
+            const op = await json(document.body.dataset.statusUrl, {
                 method: "PATCH",
                 body: JSON.stringify({ key: crypto.randomUUID(), stage: key }),
             });

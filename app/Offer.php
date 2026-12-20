@@ -49,7 +49,7 @@ class Offer
             'summary' => $summary,
             'step' => $step, 'total' => $total, 'matched' => $matched, 'items' => $data['items'],
             'payer' => $data['payer'], 'number' => $data['number'], 'invoice' => $data['invoice']['number'],
-            'payment' => ! $matched ? 'Без счёта' : ['Без счёта', 'Не оплачен', 'Ждёт оплаты', 'Оплачен', 'Оплачен'][$step],
+            'payment' => ! $matched ? 'Без счёта' : ['Без счёта', (($data['paymentStatus'] ?? 'unpaid') === 'paid' ? 'Оплачен' : 'Не оплачен'), 'Ждёт оплаты', 'Оплачен', 'Оплачен'][$step],
             'title' => ['Заявка получена', 'Подбираем товары', 'Предложение готово', 'Собираем заказ', 'Заказ отгружен'][$step],
             'message' => match ($step) {
                 0 => "Проверяем список из $count позиций. Действий от вас пока не требуется.",
@@ -59,6 +59,19 @@ class Offer
                 4 => 'Заказ передан перевозчику. При получении сверьте товары со счётом.',
             },
         ];
+    }
+
+    public static function invoiceSignature(array $offer): string
+    {
+        $payer = array_map(fn ($key) => $offer['payer'][$key], ['name', 'inn', 'kpp', 'address', 'email']);
+        $items = [];
+        foreach ($offer['items'] as $row) {
+            if ($row['unitPriceKopecks'] !== null) {
+                $items[] = [$row['supplierName'], (int) $row['quantity'], $row['unit'], (int) $row['unitPriceKopecks']];
+            }
+        }
+
+        return hash('sha256', json_encode([$offer['number'], $offer['invoice'], $payer, count($offer['items']), $items], JSON_THROW_ON_ERROR));
     }
 
     public static function rub(int $kopecks): string

@@ -19,11 +19,11 @@ class CabinetObserver implements ShouldHandleEventsAfterCommit
             return;
         }
         if ($model instanceof DemoState) {
-            Cache::forget("stage:$model->order_id:$model->owner");
+            Cache::forget("stage:v2:$model->order_id:$model->owner");
 
             return;
         }
-        Cache::forget($model instanceof Order ? "order:$model->number" : "notes:$model->order_id:$model->owner");
+        Cache::forget($model instanceof Order ? "order:id:$model->id" : "notes:$model->order_id:$model->owner");
     }
 
     public function deleted(Order|Note|DemoState|OrderItem $model): void

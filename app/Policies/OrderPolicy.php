@@ -9,7 +9,7 @@ class OrderPolicy
 {
     public function view(User $user, Order $order): bool
     {
-        return $user->id === $order->user_id && $order->number === '853933';
+        return $user->id === $order->user_id && $order->is_demo;
     }
 
     public function editItem(User $user, Order $order): bool

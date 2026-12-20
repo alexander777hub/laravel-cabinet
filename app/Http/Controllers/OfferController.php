@@ -11,7 +11,10 @@ use App\Offer;
 use Dompdf\Dompdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class OfferController
 {
@@ -21,18 +24,22 @@ class OfferController
         $owner = session('owner');
         $scenario = $request->query('scenario');
         if (! is_string($scenario) || ! isset(Offer::STAGES[$scenario])) {
-            $scenario = DemoState::current($order->id, $owner);
+            $scenario = DemoState::current($order, $owner);
         }
         $load = fn () => $order->items()->get();
         $items = config('cabinet.cache') ? Cache::remember("items:$order->id", 300, $load) : $load();
         $changes = ItemOverride::whereOwner($owner)->whereIn('order_item_id', $items->modelKeys())->get()->keyBy('order_item_id');
         $data = $order->details;
+        $data['number'] = $order->number;
         $data['items'] = $items->map(fn ($item) => $item->positionData($changes->get($item->id)))->all();
-        $changed = collect($data['items'])->contains(fn ($row) => $row['editable'] !== $row['original']);
 
         $offer = Offer::make($data, $scenario);
         $scenario = array_keys(Offer::STAGES)[$offer['step']];
 
+        $signature = Offer::invoiceSignature($offer);
+        $document = fn () => DB::table('order_documents')->where('order_id', $order->id)->value('signature');
+        $originalSignature = config('cabinet.cache') ? Cache::remember("invoice:signature:$order->id", 300, $document) : $document();
+        $changed = $signature !== $originalSignature;
         $employee = $request->session()->get('mode') === 'employee';
         if (! $employee) {
             foreach ($offer['items'] as &$row) {
@@ -41,7 +48,7 @@ class OfferController
             unset($row);
         }
 
-        return $offer + compact('scenario', 'changed', 'employee') + ['stages' => Offer::STAGES];
+        return $offer + compact('scenario', 'changed', 'employee', 'signature') + ['stages' => Offer::STAGES];
     }
 
     public function index(Request $request)
@@ -83,15 +90,22 @@ class OfferController
     {
         $offer = $this->read($request);
         abort_unless($offer['matched'], 404);
-        $preview = $request->boolean('preview');
-        if (! $offer['changed']) {
-            return $preview ? response()->file(base_path('invoice-demo.pdf')) : response()->download(base_path('invoice-demo.pdf'), 'DEMO-853933.pdf');
+        $number = preg_replace('~[^\p{L}\p{N}_. -]+~u', '-', $offer['invoice']);
+        $filename = ($number ?: 'invoice').'.pdf';
+        $fallback = Str::ascii($filename);
+        $disposition = HeaderUtils::makeDisposition($request->boolean('preview') ? 'inline' : 'attachment', $filename, $fallback);
+        $headers = ['Content-Type' => 'application/pdf', 'Content-Disposition' => $disposition];
+        $order = $request->attributes->get('order');
+        $original = DB::table('order_documents')->where('order_id', $order->id)->where('signature', $offer['signature'])->value('pdf_base64');
+        if ($original !== null) {
+            return response(base64_decode($original), 200, $headers);
         }
+
         $pdf = new Dompdf;
         $pdf->loadHtml(view('invoice', $offer)->render(), 'UTF-8');
         $pdf->setPaper('A4');
         $pdf->render();
 
-        return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => ($preview ? 'inline' : 'attachment').'; filename="DEMO-853933.pdf"']);
+        return response($pdf->output(), 200, $headers);
     }
 }
