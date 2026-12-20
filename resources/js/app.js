@@ -268,6 +268,11 @@ Alpine.data("cabinet", () => ({
     saving: false,
     retry: null,
     init() {
+        if (document.querySelector(".reset-message")) {
+            Object.keys(sessionStorage).filter(key => key.startsWith("cabinet:"))
+                .forEach(key => sessionStorage.removeItem(key));
+        }
+        if (document.body.dataset.mode !== "employee") return;
         const id = sessionStorage.getItem(storageKey);
         if (id) this.track(id);
         const pending = sessionStorage.getItem("cabinet:status");

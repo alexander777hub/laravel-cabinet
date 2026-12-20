@@ -14,6 +14,8 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.on('response',lambda r:print(r.status,r.url) if r.status>=400 or r.status==202 else None)
     page.goto(base)
+    page.locator('[name=mode]').select_option('employee')
+    expect(page.locator('.employee-tools')).to_be_visible()
     page.locator('.pages select').select_option('5')
     expect(page.locator('tbody tr:visible')).to_have_count(5)
     page.locator('.pages button').last.click()

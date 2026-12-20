@@ -1116,3 +1116,55 @@ form button {
 .price-jump svg {
     width: 16px;
 }
+
+.role-switch {
+    margin-left: auto;
+}
+.role-switch label, .employee-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.role-switch label {
+    color: var(--muted);
+    font-size: 13px;
+}
+.role-switch select {
+    cursor: pointer;
+    color: #214fc8;
+    background: #eff4ff;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #d5e3fc;
+}
+.reset-demo {
+    width: 100%;
+    color: var(--blue);
+    text-align: left;
+    border-top: 1px solid var(--line);
+    margin: 0;
+    padding: 12px 0 0;
+}
+.reset-message, .employee-hint {
+    background: #eaf2ff;
+    color: #214fc8;
+    margin-top: 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+}
+.item-page dd { overflow-wrap: anywhere; }
+@media(max-width: 700px) {
+    .staff-heading { flex-wrap: wrap; gap: 16px }
+    .employee-tools .notes { position: static; width: 36px; height: 36px }
+    .employee-tools .demo { margin: 0 }
+    .employee-tools .options { left: 0; right: auto }
+    .role-switch label > span { display: none }
+    .role-switch select { font-size: 12px; padding: 8px 5px; max-width: 126px }
+}
+@media(max-width: 365px) {
+    .bar { gap: 5px }
+    .bar .brand { font-size: 16px; gap: 3px }
+    .bar .brand img { width: 21px }
+    .role-switch select { font-size: 11px }
+}

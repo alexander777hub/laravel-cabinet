@@ -33,7 +33,15 @@ class OfferController
         $offer = Offer::make($data, $scenario);
         $scenario = array_keys(Offer::STAGES)[$offer['step']];
 
-        return $offer + compact('scenario', 'changed') + ['stages' => Offer::STAGES];
+        $employee = $request->session()->get('mode') === 'employee';
+        if (! $employee) {
+            foreach ($offer['items'] as &$row) {
+                unset($row['original'], $row['editable'], $row['version']);
+            }
+            unset($row);
+        }
+
+        return $offer + compact('scenario', 'changed', 'employee') + ['stages' => Offer::STAGES];
     }
 
     public function index(Request $request)

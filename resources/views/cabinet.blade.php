@@ -8,25 +8,37 @@
 <link rel="icon" href="/mark.svg">
 @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
-<body x-data="cabinet" @keydown.escape.window="menu=false">
+<body data-mode="{{ $employee?'employee':'buyer' }}" x-data="cabinet" @keydown.escape.window="menu=false">
 <header><div class="wrap bar">
 <div class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</div>
-<span class="subtitle">Кабинет покупателя</span>
-<div class="demo" @click.outside="menu=false">
-<button class="secondary" :disabled="busy" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Демо<span class="wide">-режим</span><i data-lucide="chevron-down"></i></button>
-<div class="options" x-show="menu" x-cloak>
-<small>Сценарий заявки</small>
-@foreach($stages as $key=>$label)
-<a href="?scenario={{ $key }}" @click.prevent="switchTo('{{ $key }}')" :class="{active:scenario==='{{ $key }}'}">{{ $label }}<i x-show="scenario==='{{ $key }}'" data-lucide="check"></i></a>
-@endforeach
-</div></div>
+<span class="subtitle">{{ $employee?'Кабинет сотрудника':'Кабинет покупателя' }}</span>
+@include('mode')
 <button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>УП</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
 </div></header>
 <main class="wrap">
-<div class="heading">
+@if(session('demo_reset'))
+<div class="reset-message" role="status">Исходная заявка восстановлена</div>
+@endif
+<div class="heading {{ $employee?'staff-heading':'' }}">
 <div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" @click="copy('{{ $number }}')"><i data-lucide="copy"></i></button></h1>
 <button class="payer" @click="$refs.payer.showModal()"><i data-lucide="building-2"></i>{{ $payer['name'] }}<span>Реквизиты</span><i data-lucide="chevron-right"></i></button></div>
+@if($employee)
+<div class="employee-tools">
+<div class="demo" @click.outside="menu=false">
+<button class="secondary" :disabled="busy" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Сменить статус<i data-lucide="chevron-down"></i></button>
+<div class="options" x-show="menu" x-cloak>
+<small>Этап обработки</small>
+@foreach($stages as $key=>$label)
+<a href="?scenario={{ $key }}" @click.prevent="switchTo('{{ $key }}')" :class="{active:scenario==='{{ $key }}'}">{{ $label }}<i x-show="scenario==='{{ $key }}'" data-lucide="check"></i></a>
+@endforeach
+<form action="/demo/reset" method="post" @submit="if (!confirm('Восстановить исходную заявку? Сбросятся правки товаров, статус и заметки в этой сессии.')) $event.preventDefault()">
+@csrf
+<button class="reset-demo" :disabled="busy || saving">Восстановить исходную заявку</button>
+</form>
+</div></div>
 <button class="secondary notes" @click="openNotes()" aria-label="Мои заметки"><i data-lucide="notebook-pen"></i><span>Мои заметки</span></button>
+</div>
+@endif
 </div>
 <div id="offer" data-scenario="{{ $scenario }}" :aria-busy="busy">
 <section class="overview">
@@ -96,7 +108,7 @@
 @endforeach
 </article></dialog>
 </div>
-<footer>Снаблайн · Демонстрационная версия · Все данные учебные</footer>
+<footer>@if(!$employee)Чтобы изменить этап обработки, выберите «Сотрудник» вверху страницы.<br>@endif Снаблайн · Демонстрационная версия · Все данные учебные</footer>
 </main>
 @include('dialogs')
 <div class="toast" x-cloak x-show="toast" role="status"><span x-text="toast"></span><button @click="toast=''" aria-label="Скрыть">×</button></div>

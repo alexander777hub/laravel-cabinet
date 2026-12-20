@@ -48,6 +48,7 @@ class CabinetTest extends TestCase
 
     public function test_validation_and_idempotent_writes(): void
     {
+        $this->withSession(['mode' => 'employee']);
         $this->postJson('/notes', [])->assertUnprocessable();
         $id = (string) Str::uuid();
         $create = ['action' => 'create', 'body' => 'Запросить сроки', 'key' => $id];

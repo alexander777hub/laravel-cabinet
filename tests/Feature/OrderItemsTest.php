@@ -20,6 +20,7 @@ class OrderItemsTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite()->seed();
+        $this->withSession(['mode' => 'employee']);
     }
 
     public function test_seed_matches_all_source_rows(): void

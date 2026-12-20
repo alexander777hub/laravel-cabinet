@@ -13,6 +13,7 @@
 <iframe title="Учебный счёт" x-bind:src="'/invoice?preview=1&scenario='+scenario" loading="lazy"></iframe>
 <a class="primary" x-bind:href="'/invoice?scenario='+scenario" download>Скачать PDF</a>
 </article></dialog>
+@if($employee)
 <dialog x-ref="notes" @click.self="$el.close()"><article>
 <button class="close" @click="$refs.notes.close()" aria-label="Закрыть">×</button>
 <h2>Мои заметки</h2><small>Видны только вам в этой сессии. Используйте учебные данные.</small>
@@ -28,3 +29,5 @@
 <button @click="if(confirm('Удалить заметку?'))save('delete',note)" :disabled="saving">Удалить</button>
 </div></template>
 </article></dialog>
+
+@endif
