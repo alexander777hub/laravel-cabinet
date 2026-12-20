@@ -70,7 +70,7 @@
 <td><a class="product" href="/products/{{ $item['id'] }}?scenario={{ $scenario }}" @click="remember()">
 <div class="thumb">@if($ok && $item['id']<10)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
 <div><b>{{ $item['clientName'] }}</b>
-@if($ok)<small>Товар поставщика: {{ $item['supplierName'] }}</small>@else<span class="badge">{{ $step<2?'Ожидает подбора':'Нет у поставщика' }}</span>@endif</div>
+@if($ok)<small>Товар поставщика: {{ $item['supplierName'] }}</small>@else<span class="badge">Ожидает подбора</span>@endif</div>
 </a></td>
 <td data-label="Количество">{{ $item['quantity'] }} {{ $item['unit'] }}</td>
 <td data-label="Цена за ед.">{{ $ok?App\Offer::rub($item['unitPriceKopecks']):'—' }}</td>

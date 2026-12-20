@@ -45,12 +45,12 @@
 <p x-show="fields.status==='pending'"><span x-show="item.editable?.status === 'matched'">При сохранении предложение поставщика будет очищено. Позиция не войдёт в сумму счёта.</span><span x-show="item.editable?.status === 'pending'">Выберите «Подобрано», чтобы указать товар, цену и срок отгрузки.</span></p>
 <template x-if="fields.status==='matched'">
 <div>
-<label>Товар поставщика<textarea rows="2" name="supplierName" maxlength="220" required x-model="fields.supplierName"></textarea></label>
+<label>Товар поставщика<textarea rows="2" name="supplierName" maxlength="220" required readonly x-model="fields.supplierName"></textarea></label>
 <div class="twocol">
-<label>Артикул<input name="supplierSku" maxlength="80" x-model="fields.supplierSku"></label>
-<label>Цена за единицу, ₽<input name="price" x-ref="priceInput" placeholder="0,00" inputmode="decimal" required x-model="price"></label>
+<label>Артикул<input name="supplierSku" maxlength="80" readonly x-model="fields.supplierSku"></label>
+<label>Цена за единицу, ₽<input name="price" x-ref="priceInput" placeholder="0,00" inputmode="decimal" required readonly x-model="price"></label>
 </div>
-<label>Срок отгрузки<input name="shippingEta" maxlength="120" placeholder="Например, 3 рабочих дня после оплаты" x-model="fields.shippingEta"></label>
+<label>Срок отгрузки<input name="shippingEta" maxlength="120" placeholder="Например, 3 рабочих дня после оплаты" readonly x-model="fields.shippingEta"></label>
 </div>
 </template>
 </fieldset>
