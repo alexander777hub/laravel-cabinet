@@ -23,6 +23,7 @@
 <button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>УП</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
 </div></header>
 <main class="wrap">
+<a class="backlink" href="/orders">← Все заявки</a>
 <div class="heading">
 <div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" @click="copy('{{ $number }}')"><i data-lucide="copy"></i></button></h1>
 <button class="payer" @click="$refs.payer.showModal()"><i data-lucide="building-2"></i>{{ $payer['name'] }}<span>Реквизиты</span><i data-lucide="chevron-right"></i></button></div>

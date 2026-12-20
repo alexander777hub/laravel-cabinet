@@ -860,3 +860,123 @@ form button {
         font-size: 21px;
     }
 }
+.backlink {
+    color: var(--blue);
+    margin: 22px 0 -14px;
+    width: max-content;
+    font-size: 13px;
+}
+.orders-page .account {
+    margin-left: auto;
+}
+.orders-page .primary {
+    flex: none;
+}
+.orders-page .heading {
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.orders-page h1,
+.order-row b,
+.order-name {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.orders-page .heading > div {
+    max-width: 100%;
+}
+.order-list {
+    padding: 0 24px;
+    margin-top: 18px;
+}
+.order-list h2 {
+    padding: 20px 0;
+}
+.order-row,
+.row-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.order-row {
+    justify-content: space-between;
+    padding: 22px 0;
+    flex-wrap: wrap;
+}
+.order-row + .order-row,
+.order-list h2 + template + div {
+    border-top: 1px solid var(--line);
+}
+.order-row > span {
+    overflow-wrap: anywhere;
+}
+.order-name {
+    display: block;
+    flex: 1;
+    min-width: 180px;
+    font-size: 16px;
+}
+.order-name small,
+.orders-page .heading p {
+    margin-top: 6px;
+}
+.danger {
+    color: #bb3826;
+}
+.hint {
+    margin: 22px 0;
+    font-size: 13px;
+}
+.orders-page dialog {
+    width: min(680px, 95vw);
+}
+.orders-page label {
+    display: block;
+    min-width: 0;
+    font-size: 13px;
+}
+.orders-page input {
+    display: block;
+    width: 100%;
+    border: 1px solid #cad3e3;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 6px;
+    font-size: 16px;
+}
+.orders-page input:focus {
+    border-color: var(--blue);
+}
+.orders-page fieldset {
+    display: grid;
+    grid-template-columns: 1fr 102px 84px 24px;
+    gap: 10px;
+    align-items: end;
+    margin: 16px 0;
+}
+.orders-page fieldset button {
+    font-size: 23px;
+    height: 44px;
+}
+.add-line {
+    color: var(--blue);
+    padding: 6px 0;
+}
+@media (max-width: 650px) {
+    .orders-page fieldset {
+        grid-template-columns: 1fr 1fr 24px;
+    }
+    .orders-page fieldset label:first-child {
+        grid-column: 1/-1;
+    }
+    .order-list {
+        padding: 0 16px;
+    }
+    .order-name {
+        min-width: 100%;
+    }
+    .orders-page .progress p {
+        width: 100%;
+        margin-bottom: 0;
+    }
+}

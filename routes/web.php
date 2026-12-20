@@ -1,12 +1,16 @@
 <?php
 
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\OrderController;
 use App\Http\Middleware\Demo;
 use App\Offer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(Demo::class)->group(function () {
+    Route::get('/orders/{number?}', [OrderController::class, 'index']);
+    Route::post('/orders', [OrderController::class, 'write'])->middleware('throttle:notes');
+    Route::match(['patch', 'delete'], '/orders/{order:number}', [OrderController::class, 'write'])->middleware('throttle:notes');
     Route::get('/', function (Request $request) {
         $order = $request->attributes->get('order');
         $scenario = $request->string('scenario', 'processing')->toString();

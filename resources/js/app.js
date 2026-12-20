@@ -1,3 +1,4 @@
+import orders from "./orders";
 import Alpine from "alpinejs";
 import {
     createIcons,
@@ -210,5 +211,6 @@ Alpine.data("cabinet", () => ({
         this.saving = false;
     },
 }));
+Alpine.data("orders", () => orders(json));
 icons();
 Alpine.start();

@@ -11,6 +11,9 @@ class CabinetObserver implements ShouldHandleEventsAfterCommit
 {
     public function saved(Order|Note $model): void
     {
+        if ($model instanceof Order && $model->owner) {
+            Cache::forget("orders:$model->user_id:$model->owner");
+        }
         Cache::forget($model instanceof Order ? "order:$model->number" : "notes:$model->order_id:$model->owner");
     }
 
