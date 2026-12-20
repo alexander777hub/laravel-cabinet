@@ -75,44 +75,10 @@ header {
     font-size: 23px;
     letter-spacing: -1px;
 }
-.main-nav {
-    height: 100%;
-    gap: 22px;
-    margin-left: 12px;
-}
-.main-nav a {
-    height: 100%;
-    padding: 0 4px;
-    border-bottom: 3px solid transparent;
+.subtitle {
+    border-left: 1px solid var(--line);
+    padding-left: 22px;
     color: var(--muted);
-    white-space: nowrap;
-}
-.main-nav a:hover, .main-nav [aria-current] {
-    color: var(--blue);
-}
-.main-nav [aria-current] {
-    border-color: var(--blue);
-}
-@media (max-width: 1080px) {
-    .bar .account b,.bar .account > svg {display:none}
-}
-@media (max-width: 760px) {
-    header .bar {
-        height: auto;
-        flex-wrap: wrap;
-        row-gap: 0;
-        padding-top: 12px;
-    }
-    .main-nav {
-        order: 3;
-        width: 100%;
-        height: 48px;
-        justify-content: center;
-        gap: 6%;
-        margin: 4px 0 0;
-    }
-    .main-nav a {font-size: 13px; gap: 6px}
-    .main-nav svg {width: 16px}
 }
 .demo {
     position: relative;
@@ -454,21 +420,21 @@ input {
 input::placeholder {
     color: #758299;
 }
-.goods nav {
+nav {
     padding: 0 26px;
     gap: 26px;
 }
-.goods nav button {
+nav button {
     color: #596982;
     border-bottom: 2px solid transparent;
     padding: 13px 0;
     gap: 7px;
     font-size: 13px;
 }
-.goods nav span {
+nav span {
     opacity: 0.85;
 }
-.goods nav [aria-pressed="true"] {
+nav [aria-pressed="true"] {
     color: var(--blue);
     border-color: var(--blue);
 }
@@ -650,7 +616,9 @@ form button {
     :is(th, td):first-child {
         width: 42%;
     }
-
+    .subtitle {
+        display: none;
+    }
 }
 @media (max-width: 850px) {
     .overview {
@@ -842,12 +810,12 @@ form button {
         flex-direction: column;
         gap: 14px;
     }
-    .goods nav {
+    nav {
         padding: 0 14px;
         gap: 6px;
         justify-content: space-between;
     }
-    .goods nav button {
+    nav button {
         font-size: 11px;
         gap: 4px;
     }
@@ -870,7 +838,7 @@ form button {
     }
 }
 @media (max-width: 365px) {
-    .goods nav button {
+    nav button {
         font-size: 10px;
     }
     .art {
@@ -892,123 +860,4 @@ form button {
         font-size: 21px;
     }
 }
-.backlink {
-    color: var(--blue);
-    margin: 22px 0 -14px;
-    width: max-content;
-    font-size: 13px;
-}
-.orders-page .account {
-    margin-left: auto;
-}
-.orders-page .primary {
-    flex: none;
-}
-.orders-page .heading {
-    flex-wrap: wrap;
-    gap: 16px;
-}
-.orders-page h1,
-.order-row b,
-.order-name {
-    overflow-wrap: anywhere;
-    min-width: 0;
-}
-.orders-page .heading > div {
-    max-width: 100%;
-}
-.order-list {
-    padding: 0 24px;
-    margin-top: 18px;
-}
-.order-list h2 {
-    padding: 20px 0;
-}
-.order-row,
-.row-actions {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-}
-.order-row {
-    justify-content: space-between;
-    padding: 22px 0;
-    flex-wrap: wrap;
-}
-.order-row + .order-row,
-.order-list h2 + template + div {
-    border-top: 1px solid var(--line);
-}
-.order-row > span {
-    overflow-wrap: anywhere;
-}
-.order-name {
-    display: block;
-    flex: 1;
-    min-width: 180px;
-    font-size: 16px;
-}
-.order-name small,
-.orders-page .heading p {
-    margin-top: 6px;
-}
-.danger {
-    color: #bb3826;
-}
-.hint {
-    margin: 22px 0;
-    font-size: 13px;
-}
-.orders-page dialog {
-    width: min(680px, 95vw);
-}
-.orders-page label {
-    display: block;
-    min-width: 0;
-    font-size: 13px;
-}
-.orders-page input {
-    display: block;
-    width: 100%;
-    border: 1px solid #cad3e3;
-    border-radius: 8px;
-    padding: 10px;
-    margin-top: 6px;
-    font-size: 16px;
-}
-.orders-page input:focus {
-    border-color: var(--blue);
-}
-.orders-page fieldset {
-    display: grid;
-    grid-template-columns: 1fr 102px 84px 24px;
-    gap: 10px;
-    align-items: end;
-    margin: 16px 0;
-}
-.orders-page fieldset button {
-    font-size: 23px;
-    height: 44px;
-}
-.add-line {
-    color: var(--blue);
-    padding: 6px 0;
-}
-@media (max-width: 650px) {
-    .orders-page fieldset {
-        grid-template-columns: 1fr 1fr 24px;
-    }
-    .orders-page fieldset label:first-child {
-        grid-column: 1/-1;
-    }
-    .order-list {
-        padding: 0 16px;
-    }
-    .order-name {
-        min-width: 100%;
-    }
-    .orders-page .progress p {
-        width: 100%;
-        margin-bottom: 0;
-    }
-}
+.pages { display:flex; justify-content:center; align-items:center; gap:16px; padding:16px; border-top:1px solid var(--line); }

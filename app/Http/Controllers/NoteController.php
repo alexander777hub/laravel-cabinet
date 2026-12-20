@@ -40,6 +40,6 @@ class NoteController
     {
         Gate::authorize('view', $operation);
 
-        return response()->json($operation->only('id', 'status', 'action', 'number'));
+        return response()->json($operation->only('id', 'status', 'action'));
     }
 }

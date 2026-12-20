@@ -9,7 +9,19 @@
 @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 <body x-data="cabinet" @keydown.escape.window="menu=false">
-@include('header')
+<header><div class="wrap bar">
+<div class="brand"><img src="/mark.svg" width="34" alt="">Снаблайн</div>
+<span class="subtitle">Кабинет покупателя</span>
+<div class="demo" @click.outside="menu=false">
+<button class="secondary" @click="menu=!menu" :aria-expanded="menu"><i data-lucide="sliders-horizontal"></i>Демо<span class="wide">-режим</span><i data-lucide="chevron-down"></i></button>
+<div class="options" x-show="menu" x-cloak>
+<small>Сценарий заявки</small>
+@foreach($stages as $key=>$label)
+<a href="?scenario={{ $key }}" @click.prevent="switchTo('{{ $key }}')" :class="{active:scenario==='{{ $key }}'}">{{ $label }}<i x-show="scenario==='{{ $key }}'" data-lucide="check"></i></a>
+@endforeach
+</div></div>
+<button class="account" @click="$refs.payer.showModal()" aria-label="Реквизиты покупателя"><span>УП</span><b>{{ $payer['name'] }}</b><i data-lucide="chevron-down"></i></button>
+</div></header>
 <main class="wrap">
 <div class="heading">
 <div><h1>Заявка № {{ $number }} <button aria-label="Скопировать номер" @click="copy('{{ $number }}')"><i data-lucide="copy"></i></button></h1>
@@ -42,11 +54,11 @@
 @else <small>Счёт ещё не выставлен</small> @endif
 </article>
 </section>
-<section class="panel goods" x-data="{filter:'all',q:'', shown(status,text){return (this.filter==='all'||this.filter===status) && text.toLowerCase().includes(this.q.trim().toLowerCase())}}">
+<section class="panel goods" x-data="products">
 <div class="toolbar"><h2>Товары <span>{{ count($items) }}</span></h2>
 <label class="search"><i data-lucide="search"></i><input type="search" placeholder="Поиск по товарам" aria-label="Поиск по товарам" x-model="q"></label></div>
 <nav aria-label="Фильтр товаров">
-@foreach(['all'=>['Все',10],'matched'=>['Подобраны',$matched],($step<2?'pending':'unavailable')=>[$step<2?'Ждут подбора':'Недоступны',10-$matched]] as $key=>[$label,$count])
+@foreach(['all'=>['Все',count($items)],'matched'=>['Подобраны',$matched],($step<2?'pending':'unavailable')=>[$step<2?'Ждут подбора':'Недоступны',count($items)-$matched]] as $key=>[$label,$count])
 <button @click="filter='{{ $key }}'" :aria-pressed="filter==='{{ $key }}'">@if($loop->last)<em></em>@endif{{ $label }} <span>{{ $count }}</span></button>
 @endforeach
 </nav>
@@ -54,7 +66,7 @@
 <tbody>
 @foreach($items as $item)
 @php($ok=$item['status']==='matched')
-<tr data-text="{{ implode(' ',[$item['supplierName'],$item['clientName'],$item['supplierSku']]) }}" x-show="shown('{{ $item['status'] }}',$el.dataset.text)">
+<tr data-text="{{ implode(' ',[$item['supplierName'],$item['clientName'],$item['supplierSku']]) }}" data-status="{{ $item['status'] }}" x-show="visible.includes({{ $loop->index }})">
 <td><div class="product">
 <div class="thumb">@if($ok)<img alt="" src="/parts/{{ $item['id'] }}.svg">@else<i data-lucide="package-search"></i>@endif</div>
 <div><b>{{ $item['supplierName'] ?? $item['clientName'] }}</b>
@@ -67,6 +79,11 @@
 </tr>
 @endforeach
 </tbody></table>
+<div class="pages" x-show="pages>1" x-cloak>
+<button class="secondary" :disabled="page===1" @click="showPage(page-1)">Назад</button>
+<span x-text="page+' из '+pages" aria-live="polite"></span>
+<button class="secondary" :disabled="page>=pages" @click="showPage(page+1)">Далее</button>
+</div>
 <div class="empty">Товаров не найдено. <button @click="filter='all';q=''">Сбросить фильтры</button></div>
 </section>
 <dialog x-ref="history" @click.self="$el.close()"><article><button class="close" @click="$refs.history.close()" aria-label="Закрыть">×</button><h2>История заявки</h2>

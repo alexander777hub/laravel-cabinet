@@ -59,4 +59,17 @@ with sync_playwright() as pw:
     expect(page.locator('.note')).to_have_count(0)
     print('Notes CRUD OK')
     assert not errors,errors
+    # Add an eleventh row only in this browser to exercise pagination.
+    def extra_row(route):
+        response = route.fetch()
+        row = '<tr data-status="pending" data-text="sample" x-show="visible.includes(10)"><td>Sample</td></tr>'
+        route.fulfill(response=response, body=response.text().replace('</tbody>', row + '</tbody>'))
+    page.route(base_url := url.rstrip('/')+'/', extra_row)
+    page.goto(base_url)
+    page.locator('.pages button').last.click()
+    expect(page.locator('tbody tr:visible')).to_have_count(1)
+    expect(page.locator('tbody tr:visible')).to_contain_text('Sample')
+    page.locator('input').fill('Sinikon')
+    expect(page.locator('tbody tr:visible')).to_contain_text('Sinikon')
+    print('Product pagination OK')
     browser.close()

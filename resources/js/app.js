@@ -1,8 +1,6 @@
-import orders from "./orders";
 import Alpine from "alpinejs";
 import {
     createIcons,
-    ListChecks,
     SlidersHorizontal,
     ChevronDown,
     ChevronRight,
@@ -24,7 +22,6 @@ import {
 const icons = () =>
     createIcons({
         icons: {
-            ListChecks,
             SlidersHorizontal,
             ChevronDown,
             ChevronRight,
@@ -67,14 +64,36 @@ const json = async (url, options = {}) => {
     return response.json();
 };
 
-async function copy(value) {
-    try {
-        await navigator.clipboard.writeText(value);
-        this.notify("Скопировано");
-    } catch {
-        this.notify("Копирование недоступно");
-    }
-}
+Alpine.data("products", () => ({
+    q: "",
+    filter: "all",
+    page: 1,
+    size: 10,
+    items: [],
+    visible: [],
+    init() {
+        this.items = Array.from(this.$el.querySelectorAll("tbody tr"), (row, index) => ({
+            index, status: row.dataset.status, text: row.dataset.text.toLowerCase(),
+        }));
+        this.$watch("q", () => this.showPage(1));
+        this.$watch("filter", () => this.showPage(1));
+        this.showPage(1);
+    },
+    get matches() {
+        const query = this.q.trim().toLowerCase();
+        return this.items.filter(item =>
+            (this.filter === "all" || this.filter === item.status) && item.text.includes(query)
+        );
+    },
+    get pages() {
+        return Math.ceil(this.matches.length / this.size);
+    },
+    showPage(page) {
+        this.page = page;
+        const start = (this.page - 1) * this.size;
+        this.visible = this.matches.slice(start, start + this.size).map(item => item.index);
+    },
+}));
 
 Alpine.data("cabinet", () => ({
     scenario: document.querySelector("#offer").dataset.scenario,
@@ -97,7 +116,14 @@ Alpine.data("cabinet", () => ({
         this.toast = text;
         if (!sticky) this.timer = setTimeout(() => (this.toast = ""), 4000);
     },
-    copy,
+    async copy(value) {
+        try {
+            await navigator.clipboard.writeText(value);
+            this.notify("Скопировано");
+        } catch {
+            this.notify("Копирование недоступно");
+        }
+    },
     async switchTo(key) {
         this.menu = false;
         if (this.busy) return;
@@ -215,6 +241,5 @@ Alpine.data("cabinet", () => ({
         this.saving = false;
     },
 }));
-Alpine.data("orders", () => orders(json, copy));
 icons();
 Alpine.start();
